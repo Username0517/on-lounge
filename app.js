@@ -993,7 +993,7 @@
     body.appendChild(el('p', 'moses-line', '덩굴에 뒤덮인 돌 아치예요. 가운데 둥근 고리를 따라 낡은 문양들이 새겨져 있고, 문양 하나하나가 아주 희미하게… 숨 쉬듯 빛나요.'));
     body.appendChild(el('p', 'small', '고리 한가운데, 손바닥만 한 자리가 오목하게 패어 있어요. 누군가를 오래 기다린 것처럼.'));
     const w = el('div', 'small'); w.style.cssText = 'text-align:left;line-height:1.75;margin:4px 0 10px';
-    w.innerHTML = '✨ <b>빛의 조각</b>은 혼자 하는 <b>횡스크롤 이야기 게임</b>이에요. 흩어진 빛의 조각을 모으며 다른 세계를 여행해요.<br>🗺️ 1장 오후의 온실 · 2장 해 질 녘 시계탑 <span style="opacity:.7">(3~4장은 준비 중)</span> · 한 장에 5~10분 정도<br>🎮 컴퓨터: ← → 이동 · Space 점프 · X 등불 · 휴대폰: 화면 버튼<br>💾 진행은 이 기기에 저장돼요. 언제든 오른쪽 위 「라운지로」로 돌아올 수 있어요.';
+    w.innerHTML = '✨ <b>빛의 조각</b>은 혼자 하는 <b>횡스크롤 이야기 게임</b>이에요. 흩어진 빛의 조각을 모으며 다른 세계를 여행해요.<br>🗺️ 1장 오후의 온실 · 2장 해 질 녘 시계탑 · 3장 비 오는 밤 네온 골목 <span style="opacity:.7">(4장은 준비 중)</span> · 한 장에 5~10분 정도<br>🎮 컴퓨터: ← → 이동 · ↑ 점프 · Space 등불 / 레버 · 휴대폰: 화면 버튼<br>💾 진행은 이 기기에 저장돼요. 언제든 오른쪽 위 「라운지로」로 돌아올 수 있어요.';
     body.appendChild(w);
     const col = el('div', 'mn-choices'); body.appendChild(col);
     const btn = (text, cls, fn) => { const x = el('button', 'btn ' + (cls || ''), text); x.type = 'button'; x.addEventListener('click', fn); col.appendChild(x); };
@@ -1008,7 +1008,8 @@
         log('', cleared ? '✦ 다른 세계에서 돌아왔어요. 손에 따뜻한 빛이 남아 있는 것 같아요.' : '포탈 밖, 정글로 돌아왔어요.', 'sys game');
       } });
     };
-    if (cleared >= 1) btn('🕰️ 2장 「해 질 녘 시계탑」으로 간다', 'btn-gold', () => go(2));
+    if (cleared >= 2) btn('🌧️ 3장 「비 오는 밤 네온 골목」으로 간다', 'btn-gold', () => go(3));
+    if (cleared >= 1) btn('🕰️ 2장 「해 질 녘 시계탑」으로 간다', cleared >= 2 ? '' : 'btn-gold', () => go(2));
     btn(cleared >= 1 ? '✋ 처음부터 다시 (1장)' : '✋ 오목한 자리에 손을 대 본다', cleared >= 1 ? '' : 'btn-gold', () => go(1));
     btn('그만두기', '', () => { closeModal(); toast('문양의 빛이 천천히 잦아들었어요'); });
     $('modal').hidden = false;

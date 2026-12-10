@@ -1,5 +1,15 @@
 # Changelog
 
+## New: 빛의 조각 chapter 3 — 비 오는 밤 네온 골목 (puzzle alley) + new keys
+
+Files: `pixel.html` (rebuilt, ~2.7 MB), `app.js`, `pixel.js`, `STORY.md`, `CHANGELOG.md` (no SQL).
+
+- **Keys changed (desktop):** jump = Up arrow (or W / Z / K), light swing + lever + door = Space (X / J still work). Touch buttons unchanged in place (「빛」 swings or interacts, 「점프」 jumps). This is a patch of the game's engine copy `engine/core/input.js` (platformer preset), like the earlier `body.js` patch; the key hints in the texts and the lounge modal were updated.
+- **Chapter 3** (`pixel.html?ch=3`): one rainy alley made of several linked areas: street, two roofs, a cellar. Levers (Space) open the shutters and the hatch, one door fades from the cellar back to the street. Order: roof lever → shutter → street (steam vents) → street lever → floor hatch → cellar (electric bars, shard on a platform) → cellar lever → second shutter → door back up → fire escape to the second roof (electric bars) → down the street (last vent) → the lit doorway. Zaps and steam flicker 0.6 s before they hurt, and every off window is at least 1.5 s. Levers stay pulled. Hearts are lost only to the hazards and shadows; a fall puts you back at the last safe spot (never one next to a hazard).
+- Story: when the second lever is pulled the lantern goes out (no swinging for the rest of the chapter) and a small shadow child follows. Staying with it at the end relights the lantern; the voice in the third memory is the child's. End card says chapter 4 is in preparation; chapter 2's end card offers 「3장으로 계속하기」.
+- Code: gates are tiles written into the live tilemap (`MAP.kinds`); the combat module got a shared `hurt` (hazards use it). The chapter-3 point lamps were removed after they made the software renderer crawl; signs glow through paint instead.
+- Checked with the test player (`?bot=1&ch=3`): all 3 shards, no hearts lost, done in 27 s of game time; with any one lever skipped it never finishes (gates really block); walking blind into steam costs a heart. Chapters 1 and 2 bots still finish.
+
 ## New: 빛의 조각 chapter 2 — 해 질 녘 시계탑 (the clock tower at sunset)
 
 Files: `pixel.html` (rebuilt, ~2.7 MB), `app.js`, `pixel.js`, `STORY.md`, `CHANGELOG.md` (no SQL).
