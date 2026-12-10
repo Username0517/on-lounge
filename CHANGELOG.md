@@ -1,5 +1,14 @@
 # Changelog
 
+## New: 빛의 조각 — harbor, remote island, portal ruin, pixel story game (chapter 1)
+
+Files: `app.js`, `index.html`, `pixel.js` (new), `pixel.html` (new, the whole game in one file, ~2.6 MB), `STORY.md` (new) (no SQL).
+
+- Plaza: the west lock 「항구로 가는 길」 is open now (wooden arch with an anchor). New scene **항구**: sea, quay, pier, boathouse, a little boat. Tapping the boat sails (short blue fade) to the new scene **외딴 섬 · 정글**: a beach, a winding path through the jungle, an overgrown stone portal ruin whose runes breathe faintly.
+- The ruin opens a short intro; 「오목한 자리에 손을 대 본다」 wakes the portal (`pixel.js`): runes light one by one, a ring spins faster, everything is pulled to the middle, white flash, and the game opens full-screen over the lounge in an iframe (`pixel.html?from=lounge`). The game's 「✕ 라운지로」 (or the end card) sends `postMessage({source:'onl-pixel', type:'exit', cleared})`; the parent only accepts it from that iframe, fades back to the jungle and logs/toasts.
+- The game (`pixel.html`) is built with Pixelcore (github.com/xikhar/pixelcore, MIT): procedural pixel art with computed light, no sprite sheets. Chapter 1 「오후의 온실」: a sunlit glasshouse, a hooded cloaked traveller with a lantern (after the character sheet), the light spirit 반디, 3 shards of light with memory lines, gentle "purifying" combat with shadows (hitstop, knockback, shake, no game over), dialog with typewriter, touch buttons (◀ ▶ 빛 점프), progress saved on the device (`onl_pixel_v1`). Chapters 2–4 are written in `STORY.md` and not built yet.
+- Checked: plaza → harbor → island scene switches, portal effect and exit message (stub game), the built game page (0 console errors), the chapter 1 run through autopilot (all shards, shadows purified, door opens), title → dialog → walk → swing in a desktop browser.
+
 ## Racing fixes: endless oil spin after falling, results button, quiet hidden tab
 
 Files: `race.js`, `CHANGELOG.md` (no SQL).

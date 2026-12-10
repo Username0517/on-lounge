@@ -15,6 +15,7 @@
 | `wilderness.js` | 1층 ROOM 4 광야 (점프해서 올라가는 1인 기록 게임) |
 | `mansion.js` | 1층 밖 저택: 혼자 하는 이야기 모드 (철수·훈이·유리와 탈출) |
 | `hunt.js` | 1층 밖 저택: 3~6명 술래잡기 (괴물 대 생존자, 석궁·감옥·열쇠·사다리) |
+| `pixel.js`, `pixel.html` | 광장 서쪽 항구 → 외딴 섬 정글의 포탈 유적에서 들어가는 이야기 게임 「빛의 조각」. `pixel.js`는 포탈 연출과 게임 창 열고 닫기, `pixel.html`은 게임 전체(한 파일). 이야기 설계는 `STORY.md` |
 | `race.js`, `pad.html` | 광장 동쪽 레이싱 서킷: 카트 레이싱 1~6명 (맵 18개, 맵별 기록), `pad.html`은 QR로 여는 폰 컨트롤러 화면 (실제로는 VPN 없이 열리도록 공개 저장소 `on-lounge-pad`의 GitHub Pages에 같은 파일을 `index.html`로 올려 써요) |
 | `manifest.json`, `sw.js`, `icon-*.png`, `apple-touch-icon.png` | 홈 화면에 앱처럼 설치하기 |
 | `scores.sql` | 광야 기록판용 SQL. 라이브 프로젝트에서 한 번 실행해야 기록이 남아요 |

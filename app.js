@@ -808,7 +808,7 @@
 
   // ---- 광장 ----
   const PLAZA_W = 256, PLAZA_H = 240;
-  const PLAZA_LOCKS = [['lockNW', 34, 30, '서쪽 언덕길'], ['lockNE', 222, 30, '동쪽 언덕길'], ['lockW', 12, 120, '항구로 가는 길']];
+  const PLAZA_LOCKS = [['lockNW', 34, 30, '서쪽 언덕길'], ['lockNE', 222, 30, '동쪽 언덕길']];
   function bgPlaza(g, w, h) {
     const R = rnd32(777);
     // grass all round, cobbles in the middle
@@ -859,6 +859,11 @@
     { id: 'pz-lamp4', label: '가로등', fixed: true, box: [182, 152, 12, 36], sortY: 186, obs: [[184, 182, 8, 5]], draw: g => lampPost(g, 188, 186) },
     { id: 'pz-bench1', label: '벤치', fixed: true, box: [86, 150, 24, 14], sortY: 160, obs: [[87, 154, 22, 6]], draw: g => benchSide(g, 87, 156) },
     { id: 'pz-bench2', label: '벤치', fixed: true, box: [146, 150, 24, 14], sortY: 160, obs: [[147, 154, 22, 6]], draw: g => benchSide(g, 147, 156) },
+    { id: 'pz-harborGate', label: '항구 가는 길', fixed: true, box: [0, 92, 26, 36], sortY: 126, obs: [[0, 100, 4, 6], [22, 100, 4, 6]], draw: g => {
+      // an open wooden arch to the harbour, a little anchor on top
+      P(g, 0, 96, 4, 28, '#7a5238'); P(g, 22, 96, 4, 28, '#7a5238'); P(g, 0, 93, 26, 5, '#3d7fb3'); P(g, 2, 94, 22, 1, '#8cc3e6');
+      P(g, 12, 84, 2, 9, '#2b2233'); P(g, 9, 86, 8, 1, '#2b2233'); P(g, 9, 90, 2, 2, '#2b2233'); P(g, 15, 90, 2, 2, '#2b2233'); P(g, 10, 92, 6, 1, '#2b2233');
+    } },
     { id: 'pz-raceGate', label: '레이싱 서킷 입구', fixed: true, box: [230, 92, 26, 36], sortY: 126, obs: [[230, 100, 4, 6], [252, 100, 4, 6]], draw: g => {
       // an open arch to the race track, with a chequered banner
       P(g, 230, 96, 4, 28, '#7d7466'); P(g, 252, 96, 4, 28, '#7d7466'); P(g, 230, 93, 26, 5, '#e03131');
@@ -871,6 +876,140 @@
     for (let i = -7; i <= 6; i += 3) P(g, x + i, y - 17, 1, 22, '#2b2233');
     P(g, x - 8, y - 6, 16, 1, '#2b2233'); P(g, x - 3, y - 9, 6, 6, '#ffcc4d'); P(g, x - 1, y - 7, 2, 2, '#251c2c');
   } })));
+
+  // ---- 항구 (광장 서쪽) → 작은 배 → 외딴 섬의 정글 → 포탈 유적 (빛의 조각, pixel.js) ----
+  const HB_W = 256, HB_H = 200, IS_W = 256, IS_H = 224;
+  function bgHarbor(g, w, h) {
+    const R = rnd32(8128);
+    // the sea at the top, the quay across the middle, the harbour yard below
+    P(g, 0, 0, w, 96, '#3d7fb3');
+    for (let i = 0; i < 260; i++) { const x = R() * w | 0, y = R() * 92 | 0; P(g, x, y, 3 + (R() * 4 | 0), 1, R() < 0.5 ? '#5797c8' : '#34709f'); }
+    for (let y = 2; y < 92; y += 9) for (let x = (y * 7) % 23; x < w; x += 23) P(g, x, y, 5, 1, '#8cc3e6');
+    // far away, a small island in the haze (where the boat goes)
+    P(g, 168, 8, 44, 6, '#4d8a6a'); P(g, 174, 4, 30, 5, '#3f7a5c'); P(g, 182, 1, 12, 4, '#356b50'); P(g, 160, 13, 60, 2, '#6aa3c6');
+    P(g, 0, 92, w, 4, '#2f6896');
+    // quay: big stones, an edge with rope rings
+    P(g, 0, 96, w, 10, '#8e8676');
+    for (let x = 0; x < w; x += 12) { P(g, x, 96, 11, 4, R() < 0.5 ? '#a39b8a' : '#978f7f'); P(g, x + 6, 101, 11, 4, R() < 0.5 ? '#a39b8a' : '#8b8373'); }
+    P(g, 0, 105, w, 1, '#6e675a');
+    for (let x = 30; x < w; x += 54) { P(g, x, 98, 4, 4, '#3a3530'); P(g, x + 1, 99, 2, 2, '#8e8676'); }
+    // the yard: cobbles, with the road east to the plaza
+    P(g, 0, 106, w, h - 106, '#cbc2b2');
+    for (let y = 106; y < h; y += 5) for (let x = ((y / 5) % 2) * 3; x < w; x += 6) { P(g, x, y, 5, 4, R() < 0.5 ? '#d6cebf' : '#c3b9a8'); P(g, x, y + 4, 5, 1, '#a99f8e'); }
+    // a wooden pier into the water
+    P(g, 18, 30, 22, 66, '#7a5238'); for (let y = 30; y < 96; y += 4) P(g, 18, y, 22, 1, '#5d3d29');
+    for (const y of [32, 56, 80]) { P(g, 16, y, 3, 8, '#4a3022'); P(g, 39, y, 3, 8, '#4a3022'); }
+    // grass and flowers along the bottom edge
+    P(g, 0, h - 10, w, 10, '#78b25c'); for (let i = 0; i < 90; i++) P(g, R() * w | 0, h - 10 + (R() * 9 | 0), 1, 2, R() < 0.5 ? '#6aa350' : '#8cc46c');
+  }
+  const harborItems = [
+    { id: 'hb-house', label: '보트 창고', fixed: true, box: [150, 108, 56, 44], sortY: 150, obs: [[152, 128, 52, 22]], draw: g => {
+      P(g, 150, 116, 56, 36, '#2b2233'); P(g, 152, 118, 52, 32, '#b8885a'); for (let y = 120; y < 150; y += 4) P(g, 152, y, 52, 1, '#9a6f47');
+      P(g, 146, 108, 64, 10, '#6c3a2e'); P(g, 148, 110, 60, 6, '#8a4a3a'); P(g, 170, 130, 16, 20, '#4a3022'); P(g, 171, 131, 14, 19, '#5d3d29');
+      P(g, 156, 124, 9, 8, '#9fc6d8'); P(g, 191, 124, 9, 8, '#9fc6d8'); P(g, 172, 112, 12, 4, '#f1e3c2'); P(g, 175, 113, 6, 2, '#3d7fb3');
+    } },
+    { id: 'hb-crates', label: '나무 상자', fixed: true, box: [212, 140, 22, 20], sortY: 158, obs: [[212, 150, 22, 8]], draw: g => {
+      for (const [x, y] of [[212, 146], [222, 146], [217, 138]]) { P(g, x, y, 11, 11, '#5d3d29'); P(g, x + 1, y + 1, 9, 9, '#a8734f'); P(g, x + 1, y + 5, 9, 1, '#7a5238'); }
+    } },
+    { id: 'hb-lamp', label: '가로등', fixed: true, box: [118, 112, 12, 36], sortY: 146, obs: [[120, 142, 8, 5]], draw: g => lampPost(g, 124, 146) },
+    { id: 'hb-nets', label: '그물', fixed: true, box: [40, 150, 34, 16], sortY: 164, obs: [[42, 156, 30, 8]], draw: g => {
+      P(g, 42, 154, 30, 10, '#6f6a58'); for (let x = 42; x < 72; x += 3) P(g, x, 154, 1, 10, '#8f8a76'); for (let y = 155; y < 164; y += 3) P(g, 42, y, 30, 1, '#8f8a76');
+      P(g, 46, 151, 6, 4, '#e8894a'); P(g, 62, 151, 6, 4, '#e8894a');
+    } },
+    { id: 'hb-sign', label: '나룻배 표지판', fixed: true, box: [94, 106, 16, 22], sortY: 126, obs: [], draw: g => {
+      P(g, 101, 110, 2, 16, '#5d3d29'); P(g, 92, 106, 20, 8, '#2b2233'); P(g, 93, 107, 18, 6, '#f1e3c2'); P(g, 95, 109, 14, 1, '#3d7fb3'); P(g, 97, 111, 10, 1, '#3d7fb3');
+    } }
+  ];
+  let hbBoatAt = 0;
+  function harborFx(b, now) {
+    // the little boat by the quay, bobbing; gulls far out
+    const bob = Math.round(Math.sin(now / 600) * 1);
+    P(b, 58, 76 + bob, 34, 12, '#2b2233'); P(b, 60, 77 + bob, 30, 9, '#c0603c'); P(b, 60, 77 + bob, 30, 2, '#e08a5c'); P(b, 64, 80 + bob, 22, 4, '#7a3f2a');
+    P(b, 62, 87 + bob, 26, 1, 'rgba(255,255,255,.45)'); P(b, 74, 66 + bob, 1, 12, '#5d3d29'); P(b, 75, 67 + bob, 7, 8, '#f1e3c2');
+    for (let i = 0; i < 3; i++) { const x = (now / 40 + i * 90) % (HB_W + 40) - 20, y = 20 + i * 14 + Math.sin(now / 300 + i) * 2, f = Math.floor(now / 200 + i) % 2;
+      P(b, x | 0, y | 0, 2, 1, '#fff'); P(b, (x | 0) + 3, (y | 0) - f, 2, 1, '#fff'); P(b, (x | 0) + 2, (y | 0) + 1, 1, 1, '#fff'); }
+    // sparkle on the water
+    for (let i = 0; i < 6; i++) { const t = (now / 900 + i * 0.37) % 1, x = (i * 53 + 20) % HB_W, y = 10 + (i * 31) % 70; if (t < 0.25) P(b, x, y, 1, 1, `rgba(255,255,255,${0.9 - t * 3})`); }
+  }
+
+  function bgIsle(g, w, h) {
+    const R = rnd32(31337);
+    P(g, 0, 0, w, h, '#24502f');
+    for (let i = 0; i < 900; i++) P(g, R() * w | 0, R() * h | 0, 2, 2, pick2(R, ['#1d4428', '#2c5e37', '#356b3f', '#1a3a23']));
+    // beach and sea at the bottom
+    P(g, 0, 196, w, 28, '#e7d5a2'); for (let i = 0; i < 200; i++) P(g, R() * w | 0, 196 + R() * 14 | 0, 1, 1, R() < 0.5 ? '#d6c28c' : '#f2e4bb');
+    P(g, 0, 210, w, 14, '#3d8fc0'); P(g, 0, 210, w, 1, '#e9f6ff'); for (let x = 0; x < w; x += 9) P(g, x + (R() * 4 | 0), 214 + (R() * 8 | 0), 4, 1, '#6ab1dc');
+    // the path, packed earth, from the beach up to the clearing
+    for (let y = 60; y < 206; y++) { const cx = 128 + Math.round(Math.sin(y / 23) * 14), hw = 15 + Math.round(Math.sin(y / 9) * 2); P(g, cx - hw, y, hw * 2, 1, y % 3 ? '#8a6a46' : '#7e603f'); }
+    for (let i = 0; i < 160; i++) { const y = 62 + R() * 140 | 0, cx = 128 + Math.round(Math.sin(y / 23) * 14); P(g, cx - 12 + (R() * 24 | 0), y, 1, 1, R() < 0.5 ? '#6e5236' : '#a0805a'); }
+    // the clearing: old flagstones overgrown with moss
+    P(g, 72, 20, 112, 52, '#5a6b52');
+    for (let y = 22; y < 70; y += 8) for (let x = 74 + ((y / 8) % 2) * 6; x < 182; x += 12) { P(g, x, y, 11, 7, R() < 0.5 ? '#7b8a6e' : '#6c7b61'); if (R() < 0.4) P(g, x + (R() * 8 | 0), y + (R() * 5 | 0), 3, 2, '#4f8a3c'); }
+    // jungle on both sides: big leaves, palms, ferns, bright flowers
+    const leaf = (x, y, s, c, d) => { for (let i = 0; i < 5; i++) { const a = -1.2 + i * 0.6, l = s * (0.7 + R() * 0.4); for (let t = 0; t < l; t++) P(g, Math.round(x + Math.cos(a) * t), Math.round(y + Math.sin(a) * t * 0.6 - t * 0.2), 3, 2, t > l * 0.7 ? d : c); } };
+    for (let k = 0; k < 70; k++) {
+      const side = k % 2, x = side ? 196 + R() * 64 : -8 + R() * 66, y = R() * 200;
+      leaf(x, y, 10 + R() * 12, pick2(R, ['#3f8a46', '#4e9c50', '#2f7a3c']), '#62b35f');
+    }
+    for (const [x, y] of [[30, 120], [222, 90], [44, 40], [210, 170], [20, 186], [238, 30]]) {
+      P(g, x, y - 34, 4, 36, '#7a5a3a'); for (let i = 0; i < 6; i++) P(g, x + 1, y - 34 + i * 6, 2, 1, '#5d4128');
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; for (let t = 0; t < 14; t++) P(g, Math.round(x + 2 + Math.cos(a) * t), Math.round(y - 34 + Math.sin(a) * t * 0.5 + t * t * 0.03), 3, 2, t > 9 ? '#62b35f' : '#3f8a46'); }
+    }
+    for (let i = 0; i < 40; i++) { const x = R() < 0.5 ? R() * 60 : 196 + R() * 60, y = R() * 200; P(g, x | 0, y | 0, 2, 2, pick2(R, ['#ff6f91', '#ffd166', '#f78c3c', '#ffffff', '#c77dff'])); }
+    // vines hanging over the clearing
+    for (const x of [70, 80, 176, 186]) for (let y = 0; y < 40 + (x % 3) * 8; y++) P(g, x + Math.round(Math.sin(y / 6) * 1.5), y, 1, 1, y % 5 ? '#3f8a46' : '#62b35f');
+  }
+  const isleItems = [
+    { id: 'is-portal', label: '포탈 유적', fixed: true, box: [96, 8, 64, 62], sortY: 66, obs: [[96, 56, 12, 10], [148, 56, 12, 10]], draw: g => {
+      // two old stone pillars and an arch, the ring of runes between them, vines all over
+      for (const x of [96, 148]) { P(g, x, 18, 12, 48, '#2b2a26'); P(g, x + 1, 19, 10, 46, '#8d8a7a'); P(g, x + 2, 19, 3, 46, '#a6a392'); for (let y = 24; y < 64; y += 9) P(g, x + 1, y, 10, 1, '#6c695c'); P(g, x - 2, 62, 16, 4, '#6c695c'); }
+      P(g, 94, 10, 68, 10, '#2b2a26'); P(g, 95, 11, 66, 8, '#8d8a7a'); P(g, 95, 11, 66, 2, '#a6a392'); P(g, 122, 6, 12, 6, '#8d8a7a');
+      pixCircle(g, 128, 40, 18, '#4a4840'); pixCircle(g, 128, 40, 16, '#1c2a2e'); pixCircle(g, 128, 40, 12, '#14201f');
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; P(g, Math.round(128 + Math.cos(a) * 14) - 1, Math.round(40 + Math.sin(a) * 14) - 1, 2, 2, '#5e6b5a'); }
+      for (const [x, y, l] of [[98, 18, 22], [104, 18, 12], [150, 18, 30], [157, 18, 16], [112, 18, 8], [140, 18, 10]]) for (let i = 0; i < l; i++) P(g, x + Math.round(Math.sin(i / 3) * 1), y + i, 1, 1, i % 4 ? '#3f8a46' : '#62b35f');
+    } },
+    { id: 'is-stones', label: '무너진 돌', fixed: true, box: [72, 70, 26, 14], sortY: 82, obs: [[74, 76, 22, 6]], draw: g => { P(g, 74, 74, 12, 8, '#6c695c'); P(g, 75, 74, 10, 3, '#8d8a7a'); P(g, 86, 77, 10, 6, '#6c695c'); P(g, 87, 77, 8, 2, '#8d8a7a'); } },
+    { id: 'is-stones2', label: '무너진 돌', fixed: true, box: [160, 72, 22, 12], sortY: 82, obs: [[162, 76, 18, 6]], draw: g => { P(g, 162, 75, 16, 7, '#6c695c'); P(g, 163, 75, 14, 2, '#8d8a7a'); } }
+  ];
+  function isleFx(b, now) {
+    // the boat on the beach
+    P(b, 112, 200, 32, 10, '#2b2233'); P(b, 114, 201, 28, 7, '#c0603c'); P(b, 114, 201, 28, 2, '#e08a5c'); P(b, 118, 203, 20, 3, '#7a3f2a');
+    // the portal is asleep: its runes breathe, one after another, faintly
+    for (let k = 0; k < 10; k++) {
+      const a = k / 10 * Math.PI * 2, x = Math.round(128 + Math.cos(a) * 14) - 1, y = Math.round(40 + Math.sin(a) * 14) - 1;
+      const v = Math.max(0, Math.sin(now / 700 - k * 0.63)); if (v > 0.2) { P(b, x, y, 2, 2, `rgba(255,226,150,${v * 0.8})`); P(b, x - 1, y - 1, 4, 4, `rgba(255,226,150,${v * 0.15})`); }
+    }
+    const pulse = 0.08 + Math.max(0, Math.sin(now / 1400)) * 0.1;
+    b.fillStyle = `rgba(150,225,255,${pulse})`; b.beginPath(); b.ellipse(128, 40, 11, 11, 0, 0, Math.PI * 2); b.fill();
+    // dappled light and small lights drifting in the jungle
+    for (let i = 0; i < 14; i++) {
+      const t = now / 1000 + i * 3.1, x = (i * 71 + Math.sin(t * 0.5) * 12 + 400) % IS_W, y = (i * 47 + Math.cos(t * 0.4) * 10 + 300) % 200;
+      const a = 0.35 + Math.sin(t * 2) * 0.35; if (a > 0.1) { P(b, x | 0, y | 0, 1, 1, `rgba(255,240,170,${a})`); P(b, (x | 0) - 1, (y | 0) - 1, 3, 3, `rgba(255,240,170,${a * 0.18})`); }
+    }
+  }
+  function openPortalRuin() {
+    const body = $('modalBody'); body.innerHTML = '';
+    $('modalTitle').textContent = '🌀 덩굴에 덮인 포탈 유적';
+    body.appendChild(el('p', 'moses-line', '덩굴에 뒤덮인 돌 아치예요. 가운데 둥근 고리를 따라 낡은 문양들이 새겨져 있고, 문양 하나하나가 아주 희미하게… 숨 쉬듯 빛나요.'));
+    body.appendChild(el('p', 'small', '고리 한가운데, 손바닥만 한 자리가 오목하게 패어 있어요. 누군가를 오래 기다린 것처럼.'));
+    const w = el('div', 'small'); w.style.cssText = 'text-align:left;line-height:1.75;margin:4px 0 10px';
+    w.innerHTML = '✨ <b>빛의 조각</b>은 혼자 하는 <b>횡스크롤 이야기 게임</b>이에요. 흩어진 빛의 조각을 모으며 다른 세계를 여행해요.<br>🗺️ 1장 오후의 온실 <span style="opacity:.7">(2~4장은 준비 중)</span> · 한 장에 5~10분 정도<br>🎮 컴퓨터: ← → 이동 · Space 점프 · X 등불 · 휴대폰: 화면 버튼<br>💾 진행은 이 기기에 저장돼요. 언제든 오른쪽 위 「라운지로」로 돌아올 수 있어요.';
+    body.appendChild(w);
+    const col = el('div', 'mn-choices'); body.appendChild(col);
+    const btn = (text, cls, fn) => { const x = el('button', 'btn ' + (cls || ''), text); x.type = 'button'; x.addEventListener('click', fn); col.appendChild(x); };
+    btn('✋ 오목한 자리에 손을 대 본다', 'btn-gold', () => {
+      closeModal();
+      if (!window.ONL_PIXEL) { toast('포탈을 불러오지 못했어요. 새로고침해 주세요.'); return; }
+      try { ac(); } catch (e) {}
+      log('', '🌀 포탈 유적의 문양이 깨어나요…', 'sys game');
+      ONL_PIXEL.open({ onClose: cleared => {
+        toast(cleared ? '빛의 조각을 품고 유적 앞으로 돌아왔어요 ✦' : '포탈 밖으로 돌아왔어요');
+        log('', cleared ? '✦ 다른 세계에서 돌아왔어요. 손에 따뜻한 빛이 남아 있는 것 같아요.' : '포탈 밖, 정글로 돌아왔어요.', 'sys game');
+      } });
+    });
+    btn('그만두기', '', () => { closeModal(); toast('문양의 빛이 천천히 잦아들었어요'); });
+    $('modal').hidden = false;
+  }
 
   // ---- 레이싱 서킷 (광장 동쪽) ----
   const RW_W = 256, RW_H = 192;
@@ -1166,13 +1305,14 @@
     f1r3: { name: '1층 ROOM 3 · 낙서 골목', w: 192, h: 176, bounds: [10, 48, 182, 162], drawBg: bgGraffiti, items: graffitiItems, seats: graffitiSeats, spawns: { door: [96, 156, 'up'] },
       spots: [exitSpot, { id: 'drawgame', item: 'dr-easel', x: 96, y: 92, r: 16, ax: 96, ay: 40, label: '그림 퀴즈 하기' }] },
     plaza: { name: '광장', w: PLAZA_W, h: PLAZA_H, bounds: [8, 38, 248, 194], drawBg: bgPlaza, items: plazaItems, seats: [], outdoor: true,
-      spawns: { hall1: [128, 190, 'up'], forest: [128, 44, 'down'], raceway: [232, 120, 'left'] },
+      spawns: { hall1: [128, 190, 'up'], forest: [128, 44, 'down'], raceway: [232, 120, 'left'], harbor: [24, 120, 'right'] },
       spots: [
         { id: 'toBuilding', item: null, x: 128, y: 194, r: 15, ax: 128, ay: 182, hit: [106, 199, 44, 41], label: '건물로 들어가기', go: ['hall1', 'outside'] },
         { id: 'toForest', item: null, x: 128, y: 42, r: 15, ax: 128, ay: 12, hit: [112, 0, 32, 46], label: '검은 숲길로 들어가기', go: ['forest1', 'plaza'] },
-        { id: 'toRaceway', item: null, x: 244, y: 120, r: 15, ax: 243, ay: 80, hit: [232, 98, 24, 32], label: '레이싱 서킷으로 가기' }
+        { id: 'toRaceway', item: null, x: 244, y: 120, r: 15, ax: 243, ay: 80, hit: [232, 98, 24, 32], label: '레이싱 서킷으로 가기' },
+        { id: 'toHarbor', item: null, x: 12, y: 120, r: 15, ax: 13, ay: 80, hit: [0, 98, 24, 32], label: '항구로 가기', go: ['harbor', 'plaza'] }
       ].concat(PLAZA_LOCKS.map(([id, x, y, nm]) => ({ id, item: null, x: clamp(x, 18, 238), y: Math.max(y + 12, 44), r: 15, ax: x, ay: y - 26, hit: [x - 12, y - 22, 24, 30], label: `${nm} (닫혀 있음)`, locked: true }))),
-      labels: [{ x: 128, y: 2, t: '검은 숲길', align: 'center', count: 'forest1' }, { x: 226, y: 136, t: '🏎️ 레이싱 서킷', align: 'center', count: 'raceway' }]
+      labels: [{ x: 128, y: 2, t: '검은 숲길', align: 'center', count: 'forest1' }, { x: 226, y: 136, t: '🏎️ 레이싱 서킷', align: 'center', count: 'raceway' }, { x: 22, y: 136, t: '⚓ 항구', align: 'center', count: 'harbor' }]
         .concat(PLAZA_LOCKS.map(([id, x, y, nm]) => ({ x: clamp(x, 30, 226), y: y + 8, t: '🔒 ' + nm, align: 'center' }))) },
     forest1: { name: '검은 숲길 · 입구', w: 192, h: FOREST1_H, bounds: [6, 8, 186, 474], drawBg: FOREST1.draw, items: forestItems('f1', FOREST1), seats: [], outdoor: true, fx: forestFx1,
       spawns: { plaza: [(96 + Math.round(Math.sin(466 / 62) * 20)), 466, 'up'], forest2: [(96 + Math.round(Math.sin(16 / 62) * 20)), 16, 'down'] },
@@ -1200,6 +1340,19 @@
         { id: 'mansionSign', item: 'mn-sign', x: 72, y: 252, r: 14, ax: 72, ay: 222, label: '팻말 읽기' },
         { id: 'toForest2', item: null, x: 128, y: 282, r: 16, ax: 128, ay: 262, hit: [100, 266, 56, 22], label: '숲으로 돌아가기', go: ['forest2', 'mansion'] }
       ] },
+    harbor: { name: '항구', w: HB_W, h: HB_H, bounds: [8, 104, 248, 190], drawBg: bgHarbor, items: harborItems, seats: [], outdoor: true, fx: harborFx,
+      spawns: { plaza: [234, 120, 'left'], isle: [75, 110, 'down'] },
+      spots: [
+        { id: 'toPlaza', item: null, x: 248, y: 120, r: 14, ax: 246, ay: 100, hit: [240, 106, 16, 30], label: '광장으로 돌아가기', go: ['plaza', 'harbor'] },
+        { id: 'boatToIsle', item: null, x: 75, y: 108, r: 16, ax: 75, ay: 72, hit: [56, 70, 38, 22], label: '작은 배 타고 외딴 섬으로' }
+      ],
+      labels: [{ x: 252, y: 140, t: '광장', align: 'right', count: 'plaza' }, { x: 190, y: 2, t: '외딴 섬', align: 'center', count: 'isle' }] },
+    isle: { name: '외딴 섬 · 정글', w: IS_W, h: IS_H, bounds: [60, 70, 196, 204], drawBg: bgIsle, items: isleItems, seats: [], outdoor: true, fx: isleFx,
+      spawns: { harbor: [128, 194, 'up'], portal: [128, 80, 'down'] },
+      spots: [
+        { id: 'portal', item: null, x: 128, y: 74, r: 18, ax: 128, ay: 40, hit: [108, 20, 40, 44], label: '포탈 유적 살펴보기' },
+        { id: 'boatToHarbor', item: null, x: 128, y: 202, r: 16, ax: 128, ay: 204, hit: [110, 198, 36, 14], label: '배 타고 항구로 돌아가기' }
+      ] },
     raceway: { name: '레이싱 서킷', w: RW_W, h: RW_H, bounds: [8, 92, 248, 186], drawBg: bgRaceway, items: racewayItems, seats: [], outdoor: true,
       spawns: { plaza: [22, 120, 'right'] },
       spots: [
@@ -1214,7 +1367,7 @@
       spots: [{ id: 'leaveField', item: null, x: 160, y: 194, r: 12, ax: 160, ay: 182, hit: [146, 198, 28, 10], label: '락커룸으로 돌아가기' }] }
   };
   const HALL_OF = { room1: 'hall', room2: 'hall', room3: 'hall', room4: 'hall', f1r1: 'hall1', f1r2: 'hall1', f1r3: 'hall1', f1r4: 'hall1' };
-  const OUTSIDE = ['plaza', 'forest1', 'forest2', 'darkwood', 'mansion', 'raceway'];
+  const OUTSIDE = ['plaza', 'forest1', 'forest2', 'darkwood', 'mansion', 'raceway', 'harbor', 'isle'];
   const FLOOR_OF = id => id === 'roof' ? 3 : (id === 'hall1' || id === 'f1r1' || id === 'f1r2' || id === 'f1r3' || id === 'f1r4' || id === 'soccer' || OUTSIDE.includes(id)) ? 1 : 2;
   const ALL_ITEMS = Object.values(SCENES).flatMap(sc => sc.items);
   const itemById = Object.fromEntries(ALL_ITEMS.map(it => [it.id, it]));
@@ -1362,7 +1515,9 @@
     if (sp.locked) return () => toast(pick(LOCKED_MSG));
     const RUN = {
       elevator: () => openElevator(), outside: () => goScene('plaza', 'hall1'), weather: () => openWeather(),
-      toRaceway: () => openRaceGuide(), mansionDoor: () => openMansionDoor(), mansionSign: () => openMansionSign(), talesGate: () => openTalesGate(),
+      toRaceway: () => openRaceGuide(), portal: () => openPortalRuin(),
+      boatToIsle: () => (window.ONL_PIXEL ? ONL_PIXEL.sail('⛵ 작은 배를 타고 안개 너머 외딴 섬으로 가요…', () => goScene('isle', 'harbor')) : goScene('isle', 'harbor')),
+      boatToHarbor: () => (window.ONL_PIXEL ? ONL_PIXEL.sail('⛵ 파도를 타고 항구로 돌아가요…', () => goScene('harbor', 'isle')) : goScene('harbor', 'isle')), mansionDoor: () => openMansionDoor(), mansionSign: () => openMansionSign(), talesGate: () => openTalesGate(),
       pitch: () => openParty(), leaveField: () => leaveMatch(true),
       catan: () => tgOpen('catan'), drawgame: () => tgOpen('draw'), chess: () => tgOpen('chess'), race: () => tgOpen('race'), raceBoard: () => openRaceBoard(),
       moses: () => openMoses(),
@@ -3596,7 +3751,7 @@
       camInit = false; resize();
       $('sceneTag').textContent = scene.name; gmLabel(); fbLabel(); chatLock(); plazaBtnSync();
       logEl.innerHTML = '';
-      log('', id === 'hall' || id === 'hall1' ? `${scene.name}로 나왔어요. 방에 들어가면 그 방 사람들끼리만 대화해요.` : id === 'roof' ? '옥상에 올라왔어요! 하늘은 지금 베이징 날씨를 따라가요. 날씨판을 눌러 보세요.' : id === 'f1r1' ? '락커룸이에요. 축구장 문이나 벤치를 누르면 축구 파티를 만들거나 참가할 수 있어요.' : id === 'soccer' ? '축구장에 들어왔어요!' : id === 'f1r2' ? '카탄 섬에 도착했어요! 가운데 테이블을 누르면 카탄을 할 수 있어요. (2~6명)' : id === 'f1r3' ? '낙서 골목이에요! 가운데 그림판을 누르면 그림 퀴즈를 할 수 있어요. (2~6명)' : id === 'plaza' ? '건물 밖 광장이에요. 북쪽은 검은 숲길, 동쪽은 레이싱 서킷이에요. 다른 길들은 곧 열릴 거예요!' : id === 'raceway' ? '레이싱 서킷에 왔어요! 가운데 카트를 누르면 혼자 기록에 도전하거나 최대 6명이 함께 달릴 수 있어요. 컴퓨터는 폰을 컨트롤러로 쓸 수도 있어요.' : id === 'forest1' ? '검은 숲길에 들어섰어요… 비가 내리기 시작했어요. 여기부터는 혼자 걷는 길이에요. 함께 온 사람들은 저택에서 다시 만나요.' : id === 'forest2' ? '안개가 짙어졌어요. 무언가 지켜보는 느낌이에요…' : id === 'darkwood' ? '길이 없는 숲이에요. 빗속, 덤불 사이에서 빨간 눈들이 깜빡여요… 오른쪽 끝에 무언가 있는 것 같아요.' : id === 'mansion' ? '숲 끝에 낡은 저택이 서 있어요. 먼저 도착한 사람들이 여기 있어요. 정문을 눌러 들어갈 수 있어요.' : `${scene.name}에 들어왔어요. 여기 대화는 이 방 사람들에게만 보여요.`, 'sys');
+      log('', id === 'hall' || id === 'hall1' ? `${scene.name}로 나왔어요. 방에 들어가면 그 방 사람들끼리만 대화해요.` : id === 'roof' ? '옥상에 올라왔어요! 하늘은 지금 베이징 날씨를 따라가요. 날씨판을 눌러 보세요.' : id === 'f1r1' ? '락커룸이에요. 축구장 문이나 벤치를 누르면 축구 파티를 만들거나 참가할 수 있어요.' : id === 'soccer' ? '축구장에 들어왔어요!' : id === 'f1r2' ? '카탄 섬에 도착했어요! 가운데 테이블을 누르면 카탄을 할 수 있어요. (2~6명)' : id === 'f1r3' ? '낙서 골목이에요! 가운데 그림판을 누르면 그림 퀴즈를 할 수 있어요. (2~6명)' : id === 'plaza' ? '건물 밖 광장이에요. 북쪽은 검은 숲길, 동쪽은 레이싱 서킷, 서쪽은 항구예요. 언덕길들은 곧 열릴 거예요!' : id === 'harbor' ? '항구에 왔어요. 바닷바람이 불어요. 부두의 작은 배를 누르면 멀리 보이는 외딴 섬에 갈 수 있어요.' : id === 'isle' ? '외딴 섬에 내렸어요. 빽빽한 정글 사이로 오솔길이 이어져요… 길 끝에 오래된 돌 유적이 보여요.' : id === 'raceway' ? '레이싱 서킷에 왔어요! 가운데 카트를 누르면 혼자 기록에 도전하거나 최대 6명이 함께 달릴 수 있어요. 컴퓨터는 폰을 컨트롤러로 쓸 수도 있어요.' : id === 'forest1' ? '검은 숲길에 들어섰어요… 비가 내리기 시작했어요. 여기부터는 혼자 걷는 길이에요. 함께 온 사람들은 저택에서 다시 만나요.' : id === 'forest2' ? '안개가 짙어졌어요. 무언가 지켜보는 느낌이에요…' : id === 'darkwood' ? '길이 없는 숲이에요. 빗속, 덤불 사이에서 빨간 눈들이 깜빡여요… 오른쪽 끝에 무언가 있는 것 같아요.' : id === 'mansion' ? '숲 끝에 낡은 저택이 서 있어요. 먼저 도착한 사람들이 여기 있어요. 정문을 눌러 들어갈 수 있어요.' : `${scene.name}에 들어왔어요. 여기 대화는 이 방 사람들에게만 보여요.`, 'sys');
       if (LIVE) { lobbyTrack(); joinSceneChannel(); loadHistory(); }
       if (id === 'roof') loadWeather();
       if (id === 'soccer') onSoccerEnter();
@@ -4330,9 +4485,9 @@
   }
   // ---- 숲속 저택 정문 ----
   // everything past the plaza (forest paths, the mansion — and whatever opens there later) has a one-tap way back
-  const PAST_PLAZA = { forest1: 1, forest2: 1, darkwood: 1, mansion: 1, raceway: 1 };
+  const PAST_PLAZA = { forest1: 1, forest2: 1, darkwood: 1, mansion: 1, raceway: 1, harbor: 1, isle: 1 };
   function plazaBtnSync() { const b = $('plazaBtn'); if (b) b.hidden = !PAST_PLAZA[sceneId]; }
-  if ($('plazaBtn')) $('plazaBtn').addEventListener('click', () => { if (PAST_PLAZA[sceneId]) goScene('plaza', sceneId === 'raceway' ? 'raceway' : 'forest'); });
+  if ($('plazaBtn')) $('plazaBtn').addEventListener('click', () => { if (PAST_PLAZA[sceneId]) goScene('plaza', sceneId === 'raceway' ? 'raceway' : (sceneId === 'harbor' || sceneId === 'isle') ? 'harbor' : 'forest'); });
   function openForestWarn() {
     const body = $('modalBody'); body.innerHTML = '';
     $('modalTitle').textContent = '🌲 검은 숲길 입구';
