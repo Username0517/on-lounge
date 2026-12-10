@@ -612,3 +612,4 @@ Test code is NOT in the repo. It was in a temporary folder and is gone or will b
 - Do not add `user_id` or `name` back to the `messages` insert grant.
 - Do not store a plaintext invite code or prayer password anywhere in the repo, in logs, or in the database.
 - Run `setup.sql` twice on a copy before you ship a change to it.
+
