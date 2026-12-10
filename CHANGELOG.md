@@ -1,5 +1,15 @@
 # Changelog
 
+## New: 빛의 조각 chapter 2 — 해 질 녘 시계탑 (the clock tower at sunset)
+
+Files: `pixel.html` (rebuilt, ~2.7 MB), `app.js`, `pixel.js`, `STORY.md`, `CHANGELOG.md` (no SQL).
+
+- **Chapter 2** (`pixel.html?ch=2`): a tower climbed upward through 16 zig-zag ledges (every step 32 px, gaps 24 px, all reachable with a plain jump; the ledge grab only makes it more forgiving). Three shards sit in side alcoves off the route (left, right, left). Shadows now keep to their ledge (crawlers have an edge guard) and only wake for a player on about the same floor. If you go down you wake at the last ledge you stood on, not at the bottom.
+- Art: a dusk sky behind arched windows, dark masonry, timber beams and big brass gears, iron brackets under every ledge, a swinging pendulum in the gap in the middle, small turning gears, a big dial that shows 6:00. Giving the shards moves the minute hand to 6:01 and the clock begins to move.
+- Story: new intro, three shard memories, a quiet rest scene when you reach the top ledge (the voice waiting every evening at six), the clearing text and an end card. Chapter 1's end card now has 「2장으로 계속하기」.
+- The portal modal: if chapter 1 is cleared on this device it offers 「2장 해 질 녘 시계탑으로 간다」 or starting over from chapter 1. The "(2~4장은 준비 중)" text now says chapters 3–4 are in preparation. `pixel.js` `open({ ch })` opens a chosen chapter.
+- Checked with the test player (`?bot=1`): from the floor to the top, all 3 shards, no hearts lost, done in 33 s of game time; chapter 1 still done in 15 s with 3 shards. The built page loads for both chapters with 0 console errors and 0 GL errors.
+
 ## 빛의 조각 fix: stuck at the tall plinth, ledge grab, shard pickup
 
 Files: `pixel.html` (no SQL).

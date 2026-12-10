@@ -83,7 +83,7 @@
     if (d.type === 'exit') close(!!d.cleared);
   }
 
-  /** Open the other world. opts.onClose(cleared) runs when the player comes back. */
+  /** Open the other world. opts.ch: 2 starts at chapter 2. opts.onClose(cleared) runs when the player comes back. */
   function open(opts) {
     if (layer) return;
     css(); onDone = opts && opts.onClose;
@@ -95,7 +95,7 @@
     addEventListener('message', onMsg);
     // the game page starts loading under the effect, so the wait is shorter
     frame = document.createElement('iframe'); frame.title = '빛의 조각'; frame.allow = 'autoplay; fullscreen';
-    frame.src = GAME_URL + '?from=lounge';
+    frame.src = GAME_URL + '?' + (opts && opts.ch === 2 ? 'ch=2&' : '') + 'from=lounge';
     layer.appendChild(frame);
     const fx = suck(() => {
       msg.classList.remove('on');
