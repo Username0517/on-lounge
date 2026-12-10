@@ -45,20 +45,23 @@
   class Course {
     constructor(seed, n, solo) {
       this.seed = seed; this.n = solo ? Infinity : n; this.solo = !!solo; this.rng = seeded(seed ^ 0x5bd1e995); this.a = 0; this.S = 0;
-      this.p = [{ x: 0, y: 0, r: 34, h: 14, a: 0, S: 0, col: 0, i: 0, goal: false }];
+      this.p = [{ x: 0, y: 0, r: 30, h: 18, a: 0, S: 0, col: 0, i: 0, goal: false }];
     }
     ensure(i) { const top = Math.min(i, this.n); while (this.p.length <= top) this.next(); return this; }
     next() {
       const i = this.p.length, R = this.rng, prev = this.p[i - 1], fin = i === this.n;
       let r, g, a = this.a, x = 0, y = 0;
       for (let tries = 0; tries < 8; tries++) {
-        if (fin) { r = 44; g = 62 + R() * 16; }
+        const t = this.solo ? 0 : i / Math.max(1, this.n);
+        if (fin) { r = 32; g = 56 + R() * 14; }
         else {
-          const rMax = this.solo ? Math.max(15, 32 - i * 0.42) : 32, rMin = this.solo ? Math.max(9, 18 - i * 0.33) : 14;
+          // versus: small from the start, a little smaller towards the finish. solo: starts friendly, then shrinks for as long as you last
+          const rMax = this.solo ? Math.max(11, 24 - i * 0.45) : lerp(23, 17, t), rMin = this.solo ? Math.max(7, 15 - i * 0.4) : lerp(14, 10.5, t);
           const easy = i <= 2;
-          r = easy ? 26 + R() * 6 : lerp(rMin, Math.max(rMin, rMax), R());
-          const gMin = easy ? 34 : 34 + (this.solo ? Math.min(i, 24) * 0.7 : 0), gMax = easy ? 66 : this.solo ? Math.min(108, 66 + i * 1.8) : 100;
+          r = easy ? 20 + R() * 5 : lerp(rMin, Math.max(rMin, rMax), R());
+          const gMin = easy ? 34 : 36 + (this.solo ? Math.min(i, 24) * 0.7 : t * 14), gMax = easy ? 60 : this.solo ? Math.min(108, 60 + i * 1.8) : 96;
           g = lerp(gMin, Math.max(gMin + 6, gMax), R());
+          r = Math.max(10, Math.min(32, 2 * Math.round(r / 2)));   // the baked mushroom pictures come in even sizes 10..32
         }
         g = Math.min(g, DMAX - 8 - prev.r);
         let da = 0;
@@ -70,7 +73,7 @@
         if (ok) break; a = this.a;
       }
       this.a = a; this.S += Math.hypot(x - prev.x, y - prev.y);
-      this.p.push({ x, y, r, h: fin ? 26 : 10 + Math.floor(R() * 14), a, S: this.S, col: Math.floor(R() * 6), i, goal: fin });
+      this.p.push({ x, y, r, h: fin ? 30 : 15 + Math.floor(R() * 15), a, S: this.S, col: Math.floor(R() * 6), i, goal: fin });
     }
   }
   const matchN = seed => 10 + Math.floor(seeded(seed ^ 0x9e3779b1)() * 6);   // 10 to 15 jumps to the finish
@@ -258,7 +261,16 @@
     const vibrate = ms => { try { if (navigator.vibrate && isTouch()) navigator.vibrate(ms); } catch (e) {} };
 
     // ---------------- the course and the players, as this screen sees them ----------------
-    const MUSH = [['#e8504c', '#ffd6c9'], ['#f08a2a', '#ffe7b3'], ['#b45cd6', '#f0d4ff'], ['#3fa7d6', '#d7f1ff'], ['#e8c13a', '#fff6c2'], ['#e0609a', '#ffd9ea']];
+    // cap palettes: c = top, hi = lit part, sh = glint, lo = shade/lip, sp = spots, ol = outline
+    const MUSH = [
+      { c: '#d8383a', hi: '#f0605a', sh: '#ffa79a', lo: '#9a2230', sp: '#fff3e6', ol: '#3d1220' },
+      { c: '#9a50c8', hi: '#b86fe0', sh: '#e3b8ff', lo: '#6a2f93', sp: '#f6e8ff', ol: '#2c1442' },
+      { c: '#d9568a', hi: '#f07ca8', sh: '#ffc0d8', lo: '#a03363', sp: '#fff0f5', ol: '#3d1230' },
+      { c: '#e0743a', hi: '#f59a58', sh: '#ffd0a0', lo: '#a8481f', sp: '#fff1dc', ol: '#40200f' },
+      { c: '#9a50c8', hi: '#b86fe0', sh: '#e3b8ff', lo: '#6a2f93', sp: '#f6e8ff', ol: '#2c1442', moss: true },
+      { c: '#d8383a', hi: '#f0605a', sh: '#ffa79a', lo: '#9a2230', sp: '#fff3e6', ol: '#3d1220', moss: true }
+    ];
+    const GOLDM = { c: '#f2b705', hi: '#ffd84a', sh: '#fff6b0', lo: '#b27a05', sp: '#fff1a8', ol: '#4a3008' };
     const PCOL = ['#ff6b6b', '#4dabf7', '#ffd43b', '#69db7c', '#da77f2', '#ffa94d'];
     function setupRound(g) {
       L.rid = g.rid + ':' + g.round + ':' + g.seed; L.course = new Course(g.seed, g.n, g.solo); L.course.ensure(8); L.pl = {}; L.pop = {}; L.fx = []; L.cam.ok = false;
@@ -381,6 +393,16 @@
     const ellipse = (g, x, y, rx, ry, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, TAU); g.fill(); };
     function shade(hex, k) { const n = parseInt(hex.slice(1), 16), c = v => clamp(Math.round(v * k), 0, 255); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; }
 
+    // a tiny front-view mushroom for the forest floor
+    function mini(g, x, y, pal, s) {
+      x = Math.round(x); y = Math.round(y); const cw = Math.max(3, Math.round(4.2 * s)), ch = Math.max(3, Math.round(4 * s)), sh = Math.max(2, Math.round(3 * s));
+      g.fillStyle = '#ead3ba'; g.fillRect(x - 1, y - sh, 2, sh); g.fillStyle = '#c8aa90'; g.fillRect(x, y - sh, 1, sh);
+      const dome = r => Math.round(cw * Math.sqrt(Math.max(0, 1 - Math.pow((ch - r) / ch, 2.2))));
+      for (let r = -1; r <= ch; r++) { const hw = dome(Math.max(0, r)) + 1; g.fillStyle = pal.ol; g.fillRect(x - hw, y - sh - ch + r, hw * 2 + 1, 1); }
+      for (let r = 0; r < ch; r++) { const hw = dome(r), yy = y - sh - ch + r; g.fillStyle = r >= ch - 1 ? pal.lo : pal.c; g.fillRect(x - hw, yy, hw * 2 + 1, 1); if (r > 0 && r < ch - 1) { g.fillStyle = pal.hi; g.fillRect(x - hw + 1, yy, 1, 1); } }
+      g.fillStyle = pal.sp; g.fillRect(x - 1, y - sh - ch + 2, 1, 1); g.fillRect(x + 2, y - sh - ch + 3, 1, 1);
+      g.fillStyle = GRASS[1]; g.fillRect(x - 3, y - 1, 1, 2); g.fillRect(x + 3, y - 2, 1, 3);
+    }
     // the forest floor and the far trees: everything is placed by the ground position, so it slides past as the camera moves
     function drawBackground(g, ox, oy, t) {
       const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, '#0f2a2a'); sky.addColorStop(0.5, '#14403a'); sky.addColorStop(1, '#1d5a3c');
@@ -409,7 +431,8 @@
         else if (kind === 1) { g.fillStyle = '#33804d'; for (let k = 0; k < 4; k++) g.fillRect(Math.round(sxp + k * 2 - 4), Math.round(syp - 3 - (k % 2) * 2), 1, 4 + (k % 2)); }
         else if (kind === 2) { ellipse(g, sxp, syp, 4, 2, '#4b5b4a'); ellipse(g, sxp - 1, syp - 1, 2, 1, '#6d7e69'); }
         else if (kind === 3) { g.fillStyle = '#cfe9c2'; g.fillRect(Math.round(sxp), Math.round(syp - 4), 1, 4); ellipse(g, sxp, syp - 5, 3, 1.5, ['#ff9ec1', '#ffe08a', '#b7a6ff'][Math.floor(hh * 30) % 3]); }
-        else if (kind === 4) { ellipse(g, sxp, syp, 6, 2, '#2a4d2f'); ellipse(g, sxp + 2, syp - 1, 3, 1, '#7a5a35'); }
+        else if (kind === 4) { const c = MUSH[Math.floor(hh * 97) % 4]; mini(g, sxp, syp, c, 1 + Math.floor(hh * 13) % 2); }
+        else if (kind === 5 && hh * 40 % 1 < 0.5) { ellipse(g, sxp, syp - 3, 9, 5, 'rgba(90,200,255,.10)'); mini(g, sxp, syp, { c: '#3f8fd6', hi: '#7cc4f5', lo: '#2a5f9a', sp: '#d7f6ff', ol: '#12243f' }, 1); mini(g, sxp + 5, syp + 1, { c: '#3f8fd6', hi: '#7cc4f5', lo: '#2a5f9a', sp: '#d7f6ff', ol: '#12243f' }, 0.7); }
       }
       // fireflies
       for (let i = 0; i < 16; i++) {
@@ -417,29 +440,84 @@
         g.fillStyle = `rgba(255,244,150,${a.toFixed(2)})`; g.fillRect(Math.round(fx), Math.round(fy), 1, 1); g.fillStyle = `rgba(255,244,150,${(a * 0.25).toFixed(2)})`; g.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 3, 3);
       }
     }
-    // one mushroom: a stem, a round cap, a few spots. Goal: a golden one with a flag and a chequered ring.
-    function drawMush(g, q, ox, oy, scale) {
-      const [sx0, sy0] = proj(q.x, q.y), sx = sx0 + ox, sy = sy0 + oy, rr = q.r * SCALE * scale, ry = rr * K, h = q.h * scale;
+    // pixel-exact filled ellipse (no anti-aliasing, so it keeps the pixel-art look)
+    const pel = (g, cx, cy, rx, ry, col) => {
+      g.fillStyle = col; rx = Math.max(0.6, rx); ry = Math.max(0.6, ry);
+      for (let y = -Math.floor(ry); y <= Math.floor(ry); y++) { const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.5)))); g.fillRect(Math.round(cx - half), Math.round(cy + y), half * 2 + 1, 1); }
+    };
+    const GRASS = ['#2f8a3c', '#4fae4e', '#7bd069', '#256b33'];
+    function tuft(g, x, y, n, spread, hmax, seed) {
+      const R = seeded(seed);
+      for (let i = 0; i < n; i++) { const bx = Math.round(x + (R() * 2 - 1) * spread), bh = 2 + Math.floor(R() * hmax); g.fillStyle = GRASS[Math.floor(R() * 4)]; g.fillRect(bx, Math.round(y) - bh, 1, bh + 1); if (R() < 0.45) g.fillRect(bx + (R() < 0.5 ? -1 : 1), Math.round(y) - bh - 1, 1, 2); }
+    }
+    // one mushroom, seen from above and a little in front: a round cap you stand on (rim, spots, a thick lip), the stem below it and grass at the foot.
+    // Goal: a golden one with a chequered ring and a flag.
+    function drawMushOld(g, q, ox, oy, scale) {
+      const [sx0, sy0] = proj(q.x, q.y), sx = Math.round(sx0 + ox), sy = Math.round(sy0 + oy), rr = q.r * SCALE * scale, ry = rr * K, h = q.h * scale;
       if (sx < -80 || sx > VW + 80 || sy < -60 || sy > VH + 80) return;
-      const col = q.goal ? ['#f2b705', '#fff1a8'] : MUSH[q.col];
+      const pal = q.goal ? GOLDM : MUSH[q.col], cy = Math.round(sy - h), th = Math.max(3, Math.round(rr * 0.2));
       // shadow on the floor
-      ellipse(g, sx + 4, sy + 2, rr * 0.9, ry * 0.7, 'rgba(0,0,0,.28)');
-      // stem
-      const sw = Math.max(5, rr * 0.5);
-      g.fillStyle = q.goal ? '#d9a441' : '#efe6cc'; g.fillRect(Math.round(sx - sw), Math.round(sy - h), Math.round(sw * 2), Math.round(h));
-      g.fillStyle = q.goal ? '#a8782a' : '#cdbf9d'; g.fillRect(Math.round(sx + sw * 0.35), Math.round(sy - h), Math.round(sw * 0.65), Math.round(h));
-      ellipse(g, sx, sy, sw, sw * K, q.goal ? '#a8782a' : '#cdbf9d');
-      // cap: a rim, then the top
-      ellipse(g, sx, sy - h + 5, rr, ry + 1, shade(col[0], 0.62));
-      ellipse(g, sx, sy - h, rr, ry, col[0]);
-      ellipse(g, sx - rr * 0.18, sy - h - 1, rr * 0.72, ry * 0.7, shade(col[0], 1.12));
-      const R = seeded(q.i * 7919 + 13), n = q.goal ? 0 : 3 + Math.floor(R() * 3);
-      for (let k = 0; k < n; k++) { const a = R() * TAU, d = R() * 0.6; ellipse(g, sx + Math.cos(a) * rr * d, sy - h + Math.sin(a) * ry * d, Math.max(1.5, rr * 0.13), Math.max(1, ry * 0.12), col[1]); }
-      if (q.goal) {
-        for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; g.fillStyle = k % 2 ? '#111' : '#fff'; g.fillRect(Math.round(sx + Math.cos(a) * rr * 0.86), Math.round(sy - h + Math.sin(a) * ry * 0.86), 2, 1); }
-        g.fillStyle = '#4a3022'; g.fillRect(Math.round(sx + rr * 0.5), Math.round(sy - h - 26), 1, 26);
-        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { g.fillStyle = (a + b) % 2 ? '#111' : '#fff'; g.fillRect(Math.round(sx + rr * 0.5 + 1 + a * 3), Math.round(sy - h - 26 + b * 3), 3, 3); }
+      ellipse(g, sx + 5, sy + 2, rr * 0.95, ry * 0.75, 'rgba(0,0,0,.3)');
+      tuft(g, sx, sy, 3 + Math.round(rr / 6), rr * 0.5 + 4, 3 + Math.round(rr / 12), q.i * 31 + 5);
+      // stem (a little wider at the foot), lit on the left
+      const sw = Math.max(4, rr * 0.46), foot = sw * 1.25;
+      for (let y = cy + th; y <= sy; y++) {
+        const t = (y - (cy + th)) / Math.max(1, sy - cy - th), hw = Math.round(sw + (foot - sw) * t * t);
+        g.fillStyle = '#3a2a28'; g.fillRect(sx - hw - 1, y, 1, 1); g.fillRect(sx + hw, y, 1, 1);
+        g.fillStyle = q.goal ? '#e9cf8f' : '#ead3ba'; g.fillRect(sx - hw, y, hw * 2, 1);
+        g.fillStyle = q.goal ? '#f7e6b0' : '#f8ead8'; g.fillRect(sx - hw, y, Math.max(1, hw >> 1), 1);
+        g.fillStyle = q.goal ? '#c4a35a' : '#c8aa90'; const c0 = sx + Math.round(hw * 0.25); g.fillRect(c0, y, sx + hw - c0, 1);
       }
+      pel(g, sx, sy, foot + 1, (foot + 1) * K, '#3a2a28'); pel(g, sx, sy, foot, foot * K, q.goal ? '#c4a35a' : '#c8aa90');
+      // cap underside and rim wall
+      pel(g, sx, cy + th, rr + 1, ry + 1, pal.ol); g.fillStyle = pal.ol; g.fillRect(Math.round(sx - rr - 1), cy, Math.round(rr * 2 + 3), th);
+      pel(g, sx, cy + th, rr, ry, '#ecd9bf');                       // the pale gills show along the bottom edge
+      pel(g, sx, cy + th - 1.5, rr, ry, pal.lo); g.fillStyle = pal.lo; g.fillRect(Math.round(sx - rr), cy, Math.round(rr * 2 + 1), th - 1);
+      // the top you stand on
+      pel(g, sx, cy, rr + 1, ry + 1, pal.ol);
+      pel(g, sx, cy, rr, ry, pal.lo);
+      pel(g, sx - rr * 0.05, cy - ry * 0.08, rr * 0.94, ry * 0.9, pal.c);
+      pel(g, sx - rr * 0.16, cy - ry * 0.2, rr * 0.64, ry * 0.58, pal.hi);
+      pel(g, sx - rr * 0.3, cy - ry * 0.34, rr * 0.26, ry * 0.2, pal.sh);
+      if (pal.moss) {   // a patch of moss on one side, and a drip down the lip
+        const mg = ['#2f8a3c', '#4fae4e', '#7bd069'];
+        pel(g, sx + rr * 0.32, cy - ry * 0.18, rr * 0.5, ry * 0.42, mg[0]); pel(g, sx + rr * 0.26, cy - ry * 0.26, rr * 0.4, ry * 0.3, mg[1]); pel(g, sx + rr * 0.18, cy - ry * 0.32, rr * 0.16, ry * 0.12, mg[2]);
+        g.fillStyle = mg[0]; g.fillRect(Math.round(sx + rr * 0.55), cy + Math.round(ry * 0.55), 2, th + 2); g.fillRect(Math.round(sx + rr * 0.3), cy + Math.round(ry * 0.8), 2, th + 1);
+      }
+      const R = seeded(q.i * 7919 + 13), n = q.goal ? 0 : 4 + Math.floor(R() * 3);
+      for (let k = 0; k < n; k++) {
+        const a = R() * TAU, d = 0.18 + R() * 0.58, px = sx + Math.cos(a) * rr * d, py = cy + Math.sin(a) * ry * d, w = Math.max(1.6, rr * (0.1 + R() * 0.07)), hgt = Math.max(1.1, w * K * 1.15);
+        pel(g, px, py + 1, w, hgt, pal.lo); pel(g, px, py, w, hgt, pal.sp);
+      }
+      if (q.goal) {
+        for (let k = 0; k < 20; k++) { const a = k / 20 * TAU; g.fillStyle = k % 2 ? '#1a1410' : '#fff'; g.fillRect(Math.round(sx + Math.cos(a) * rr * 0.84), Math.round(cy + Math.sin(a) * ry * 0.84), 2, 2); }
+        const fx = Math.round(sx + rr * 0.45), fy = cy - 4;
+        g.fillStyle = '#4a3022'; g.fillRect(fx, fy - 26, 1, 26);
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { g.fillStyle = (a + b) % 2 ? '#111' : '#fff'; g.fillRect(fx + 1 + a * 3, fy - 26 + b * 3, 3, 3); }
+      }
+      tuft(g, sx, sy + 1, 3 + Math.round(rr / 7), foot + 3, 2 + Math.round(rr / 14), q.i * 17 + 3);
+    }
+    // the baked mushrooms (pixelcore art): a cap you stand on, the stem under it, grass at the foot. k: 0..1 rises out of the ground
+    function drawMush(g, q, ox, oy, k) {
+      const A = window.MUSHART, M = A && A.ready && A.meta, si = M ? M.sizes.indexOf(q.r) : -1;
+      if (si < 0) return drawMushOld(g, q, ox, oy, 1);
+      const [sx0, sy0] = proj(q.x, q.y), sx = Math.round(sx0 + ox), sy = Math.round(sy0 + oy + (1 - k) * 7);
+      if (sx < -60 || sx > VW + 60 || sy < -50 || sy > VH + 90) return;
+      const col = q.goal ? 6 : q.col, row = M.rows[si], rr = M.rrs[si], ry = row[2], th = row[3], cy = sy - q.h, CW = M.cellw;
+      const sk = q.goal ? 12 : si, st = M.stemw[sk], sxs = M.stemx[sk], hx = sx - (st >> 1);
+      g.save(); g.imageSmoothingEnabled = false; if (k < 1) g.globalAlpha = Math.max(0.05, k);
+      ellipse(g, sx + 5, sy + 2, rr * 0.95, ry * 0.8, 'rgba(0,0,0,.3)');
+      const top = cy + th, bot = sy - 16;
+      if (bot > top) g.drawImage(A.stem, sxs, 18, st, 1, hx, top, st, bot - top);
+      g.drawImage(A.stem, sxs, 24, st, 20, hx, sy - 16, st, 20);
+      g.drawImage(A.plat, col * CW, row[0], CW, row[1], sx - (CW >> 1), cy - (6 + ry), CW, row[1]);
+      if (q.goal) {
+        for (let n = 0; n < 20; n++) { const a = n / 20 * TAU; g.fillStyle = n % 2 ? '#1a1410' : '#fff'; g.fillRect(Math.round(sx + Math.cos(a) * rr * 0.8), Math.round(cy + Math.sin(a) * ry * 0.8), 2, 2); }
+        const fx = Math.round(sx + rr * 0.45), fy = cy - 4;
+        g.fillStyle = '#4a3022'; g.fillRect(fx, fy - 26, 1, 26);
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { g.fillStyle = (a + b) % 2 ? '#111' : '#fff'; g.fillRect(fx + 1 + a * 3, fy - 26 + b * 3, 3, 3); }
+      }
+      g.restore();
     }
     const heightAt = (j) => (L.course && L.course.p[j]) ? L.course.p[j].h : 0;
     // a player's place on the screen (feet), and how high off the ground
@@ -544,7 +622,7 @@
       }
       items.sort((a, b) => a.y - b.y);
       for (const it of items) {
-        if (it.q) { const k = clamp((t - L.pop[it.q.i]) / 380, 0, 1), s = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.12 - (1 - k) * 0.95 : 1; drawMush(g, it.q, ox, oy, Math.max(0.05, s)); }
+        if (it.q) { drawMush(g, it.q, ox, oy, clamp((t - L.pop[it.q.i]) / 380, 0, 1)); }
         else drawPlayer(g, it.id, it.p, ox, oy, t);
       }
       drawAim(g, ox, oy, t); drawFx(g, ox, oy, dt); drawDanger(g, ox, oy, lead, ts);

@@ -808,7 +808,7 @@
 
   // ---- 광장 ----
   const PLAZA_W = 256, PLAZA_H = 240;
-  const PLAZA_LOCKS = [['lockNW', 34, 30, '서쪽 언덕길', 'mushW'], ['lockNE', 222, 30, '동쪽 언덕길', 'mushE']];   // both lanes lead into the mushroom forest
+  const PLAZA_LOCKS = [['lockNW', 34, 30, '서쪽 언덕길', true], ['lockNE', 222, 30, '동쪽 언덕길', false]];   // only the west lane is open (to the mushroom forest); the east gate stays locked
   function bgPlaza(g, w, h) {
     const R = rnd32(777);
     // grass all round, cobbles in the middle
@@ -870,11 +870,17 @@
       for (let i = 0; i < 12; i++) P(g, 232 + i * 2, 98 + (i % 2), 2, 2, i % 2 ? '#111' : '#fff');
       P(g, 241, 86, 1, 8, '#2b2233'); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) P(g, 242 + i * 2, 86 + j * 2, 2, 2, (i + j) % 2 ? '#111' : '#fff');
     } }
-  ].concat(PLAZA_LOCKS.map(([id, x, y]) => ({ id: 'pz-' + id, label: '버섯 숲 입구', fixed: true, box: [x - 14, y - 30, 28, 38], sortY: y + 6, obs: [], draw: g => {
-    // an open stone arch, a red-capped mushroom on top and one growing by the foot
+  ].concat(PLAZA_LOCKS.map(([id, x, y, nm, open]) => ({ id: 'pz-' + id, label: open ? '버섯 숲 입구' : '닫힌 문', fixed: true, box: [x - 14, y - 30, 28, 38], sortY: y + 6, obs: [], draw: g => {
     P(g, x - 12, y - 20, 4, 26, '#7d7466'); P(g, x + 8, y - 20, 4, 26, '#7d7466'); P(g, x - 12, y - 22, 24, 5, '#8d8476');
-    P(g, x - 2, y - 28, 4, 6, '#efe6cc'); pixCircle(g, x, y - 29, 6, '#d9453f'); P(g, x - 6, y - 29, 12, 3, '#d9453f'); P(g, x - 3, y - 32, 2, 2, '#fff1e0'); P(g, x + 2, y - 31, 2, 2, '#fff1e0');
-    P(g, x + 9, y + 1, 2, 5, '#efe6cc'); P(g, x + 7, y - 1, 6, 3, '#b45cd6'); P(g, x + 9, y - 1, 1, 1, '#f0d4ff');
+    if (open) {
+      // an open stone arch, a red-capped mushroom on top and one growing by the foot
+      P(g, x - 2, y - 28, 4, 6, '#efe6cc'); pixCircle(g, x, y - 29, 6, '#d9453f'); P(g, x - 6, y - 29, 12, 3, '#d9453f'); P(g, x - 3, y - 32, 2, 2, '#fff1e0'); P(g, x + 2, y - 31, 2, 2, '#fff1e0');
+      P(g, x + 9, y + 1, 2, 5, '#efe6cc'); P(g, x + 7, y - 1, 6, 3, '#b45cd6'); P(g, x + 9, y - 1, 1, 1, '#f0d4ff');
+    } else {
+      // a locked iron gate
+      for (let i = -7; i <= 6; i += 3) P(g, x + i, y - 17, 1, 22, '#2b2233');
+      P(g, x - 8, y - 6, 16, 1, '#2b2233'); P(g, x - 3, y - 9, 6, 6, '#ffcc4d'); P(g, x - 1, y - 7, 2, 2, '#251c2c');
+    }
   } })));
 
   // ---- 항구 (광장 서쪽) → 작은 배 → 외딴 섬의 정글 → 포탈 유적 (빛의 조각, pixel.js) ----
@@ -1076,55 +1082,105 @@
     } }
   ];
 
-  // ---- 버섯 숲 (광장 위쪽 두 언덕길) ----
+  // ---- 버섯 숲 (광장 위쪽 서쪽 언덕길) ----
   const MW_W = 256, MW_H = 192;
-  // a pixel mushroom: stem, cap, spots. s = size multiplier
-  function mushPix(g, x, y, s, cap, spot) {
-    const sw = Math.max(2, Math.round(3 * s)), sh = Math.round(8 * s), cw = Math.round(9 * s);
-    P(g, x - sw, y - sh, sw * 2, sh, '#efe6cc'); P(g, x + 1, y - sh, sw - 1, sh, '#cdbf9d');
-    pixCircle(g, x, y - sh - Math.round(2 * s), cw, cap); P(g, x - cw, y - sh - Math.round(2 * s), cw * 2 + 1, Math.round(3 * s) + 1, cap);
-    P(g, x - cw, y - sh + 1, cw * 2 + 1, 2, 'rgba(0,0,0,.25)');
-    for (const [dx, dy] of [[-0.45, -1.2], [0.15, -1.5], [0.55, -0.9], [-0.1, -0.7]]) P(g, x + Math.round(dx * cw), y - sh + Math.round(dy * s * 3) - 2, Math.max(2, Math.round(2.2 * s)), Math.max(1, Math.round(1.6 * s)), spot);
-  }
-  function bgMushwood(g, w, h) {
-    const R = rnd32(8128);
-    P(g, 0, 0, w, h, '#2f6b43');
-    for (let i = 0; i < 520; i++) P(g, R() * w | 0, R() * h | 0, 1, 2, R() < 0.5 ? '#285c3a' : '#3d7c51');
-    // the dim canopy: tall caps and trunks along the top
-    P(g, 0, 0, w, 46, '#143a30');
-    for (let x = -10; x < w + 10; x += 17 + (R() * 8 | 0)) {
-      const cy = 12 + (R() * 24 | 0), cw = 12 + (R() * 12 | 0), col = pick2(R, ['#1d5a4a', '#245f4f', '#2a4f66', '#3b3a6e']);
-      P(g, x - 3, cy, 6, 46 - cy, '#103028'); pixCircle(g, x, cy, cw, col); P(g, x - cw, cy, cw * 2 + 1, 5, col);
-      for (let k = 0; k < 3; k++) P(g, x - cw / 2 + k * (cw / 2) | 0, cy - 5 + (k % 2) * 3, 3, 2, 'rgba(255,255,255,.18)');
+  // pixel mushrooms seen from the front: a thick dome cap with a darker lip, big white spots, a short cream stem and grass at the foot
+  const MPAL = {
+    red: { c: '#d8383a', hi: '#f56b5f', lo: '#9a2230', ol: '#3d1220', sp: '#fff3e6' },
+    purple: { c: '#9a50c8', hi: '#c47ae6', lo: '#6a2f93', ol: '#2c1442', sp: '#f6e8ff' },
+    pink: { c: '#d9568a', hi: '#f58db3', lo: '#a03363', ol: '#3d1230', sp: '#fff0f5' },
+    orange: { c: '#e0743a', hi: '#f5a05e', lo: '#a8481f', ol: '#40200f', sp: '#fff1dc' },
+    blue: { c: '#3f8fd6', hi: '#7cc4f5', lo: '#2a5f9a', ol: '#12243f', sp: '#d7f6ff' },
+    yellow: { c: '#e8b83a', hi: '#fbe07a', lo: '#a67f1d', ol: '#40300d', sp: '#fffbe0' }
+  };
+  const MKEYS = ['red', 'purple', 'pink', 'orange'];
+  function mushPix(g, x, y, s, key, seed) {
+    const pal = MPAL[key] || MPAL.red, R = rnd32(seed || (((x * 73 + y * 151 + (s * 100 | 0)) | 0) >>> 0) || 7);
+    const cw = Math.max(4, Math.round(11 * s)), ch = Math.max(3, Math.round(8 * s)), sw = Math.max(2, Math.round(3.6 * s)), sh = Math.max(3, Math.round(6.5 * s));
+    const cb = y - sh, ty = cb - ch, dome = r => Math.round(cw * Math.sqrt(Math.max(0, 1 - Math.pow((ch - Math.max(0, Math.min(ch, r))) / ch, 2.3))));
+    const gr = ['#2f8a3c', '#4fae4e', '#7bd069', '#256b33'];
+    const blades = (n, spread, hmax) => { for (let i = 0; i < n; i++) { const bx = x + Math.round((R() * 2 - 1) * spread), bh = 2 + Math.floor(R() * hmax); P(g, bx, y - bh, 1, bh + 1, gr[Math.floor(R() * 4)]); if (R() < 0.4) P(g, bx + (R() < 0.5 ? -1 : 1), y - bh - 1, 1, 2, gr[1]); } };
+    P(g, x - sw - 3, y, sw * 2 + 6, 1, 'rgba(0,0,0,.28)'); P(g, x - sw - 1, y + 1, sw * 2 + 2, 1, 'rgba(0,0,0,.16)');
+    blades(3 + Math.round(s * 2), sw + 3 + s * 2, 3 + Math.round(s));
+    // stem
+    for (let r = 0; r < sh; r++) {
+      const t = r / sh, hw = sw + Math.round(t * t * 1.6 * s), yy = cb + r;
+      P(g, x - hw - 1, yy, 1, 1, '#3a2a28'); P(g, x + hw, yy, 1, 1, '#3a2a28');
+      P(g, x - hw, yy, hw * 2, 1, '#e6cdb4'); P(g, x - hw, yy, Math.max(1, hw >> 1), 1, '#f6e6d4'); P(g, x + Math.round(hw * 0.3), yy, hw - Math.round(hw * 0.3), 1, '#c4a68c');
     }
-    P(g, 0, 44, w, 6, '#1f4f38');
-    // light spilling into the clearing
-    for (let i = 0; i < 6; i++) { const lx = 20 + i * 42 + (R() * 12 | 0); for (let y = 46; y < 96; y += 2) P(g, lx - (y - 46) / 6 | 0, y, 5 + ((y - 46) / 8 | 0), 2, 'rgba(255,244,170,.07)'); }
-    // moss clearing and the dirt path across (it meets the plaza lanes on both sides)
-    pixCircle(g, 128, 120, 92, '#3a7a50'); pixCircle(g, 128, 124, 76, '#438458');
-    P(g, 0, 104, w, 32, '#a58a62');
-    for (let y = 104; y < 136; y += 5) for (let x = (y / 5 % 2) * 3; x < w; x += 6) { P(g, x, y, 5, 4, R() < 0.5 ? '#b29a72' : '#9a8159'); P(g, x, y + 4, 5, 1, '#85704c'); }
-    P(g, 0, 103, w, 1, '#6f5b3b'); P(g, 0, 136, w, 1, '#6f5b3b');
-    // little mushrooms everywhere
-    for (let i = 0; i < 46; i++) { const x = R() * w | 0, y = 52 + R() * 136 | 0; if (y > 98 && y < 142) continue; mushPix(g, x, y, 0.5 + R() * 0.45, pick2(R, ['#d9453f', '#e8943a', '#b45cd6', '#e0609a', '#3fa7d6']), '#fff1e0'); }
-    for (let i = 0; i < 60; i++) P(g, R() * w | 0, 50 + R() * 140 | 0, 1, 1, pick2(R, ['#fff6a8', '#cfe9c2', '#ffe08a']));
+    P(g, x - sw - 2, y - 1, sw * 2 + 4, 1, '#3a2a28');
+    P(g, x - sw, cb, sw * 2, 2, 'rgba(60,30,30,.38)');
+    // cap: outline silhouette, then colour, then light and shade
+    for (let r = -1; r <= ch + 1; r++) { const hw = dome(r) + 1 + (r >= ch ? 1 : 0); P(g, x - hw, ty + r, hw * 2 + 1, 1, pal.ol); }
+    for (let r = 0; r <= ch; r++) {
+      const hw = dome(r) + (r >= ch ? 1 : 0), yy = ty + r;
+      P(g, x - hw, yy, hw * 2 + 1, 1, r >= ch - 1 ? pal.lo : pal.c);
+      if (r < ch - 1) { const sx0 = x + Math.round(hw * 0.42); P(g, sx0, yy, x + hw - sx0 + 1, 1, pal.lo); }
+      if (r >= 1 && r < ch * 0.6) P(g, x - hw + 1, yy, Math.max(1, Math.round(hw * 0.34)), 1, pal.hi);
+    }
+    P(g, x - Math.round(cw * 0.45), ty + 1, Math.max(1, Math.round(s * 1.5)), 1, '#fff6ee');
+    const n = 3 + Math.floor(R() * 3) + Math.round(s);
+    for (let k = 0; k < n; k++) {
+      const rr = 2 + Math.floor(R() * Math.max(1, ch - 4)), hw = dome(rr); if (hw < 3) continue;
+      const dx = Math.round((R() * 2 - 1) * (hw - 2)), w = Math.max(2, Math.round((1.4 + R() * 2.2) * s * 0.8)), h = Math.max(1, Math.round(w * 0.65));
+      P(g, x + dx, ty + rr, w, h, pal.sp); P(g, x + dx, ty + rr + h, w, 1, pal.lo);
+    }
+    blades(2 + Math.round(s), sw + 4 + s * 2, 2 + Math.round(s * 0.7));
   }
+  const mushBox = (x, y, s) => { const cw = Math.round(11 * s) + 3, tot = Math.round(6.5 * s) + Math.round(8 * s) + 4; return [x - cw, y - tot, cw * 2, tot + 2]; };
+  // a small glowing blue cluster, a tuft of fern, a flower, a stump, a rock: the little things on the forest floor
+  function glowMush(g, x, y, s) {
+    for (let k = 3; k >= 1; k--) pixCircle(g, x, y - 4 * s, 5 * s + k * 2, `rgba(90,200,255,${0.05 * (4 - k)})`);
+    mushPix(g, x, y, s * 0.55, 'blue', x * 7 + y); mushPix(g, x + 5 * s | 0, y + 2, s * 0.38, 'blue', x + y * 5);
+  }
+  function fern(g, x, y, R) { for (let k = -3; k <= 3; k++) { const hgt = 6 - Math.abs(k) * 0.9; P(g, x + k * 2, y - Math.round(hgt), 1, Math.round(hgt), k % 2 ? '#3f9a46' : '#2d7a3a'); P(g, x + k * 2 + (k < 0 ? -1 : 1), y - Math.round(hgt) - 1, 1, 1, '#6cc25a'); } }
+  function stump(g, x, y) { P(g, x - 7, y - 8, 14, 9, '#6b4a32'); P(g, x - 7, y - 8, 4, 9, '#85603f'); P(g, x + 3, y - 8, 4, 9, '#4a3222'); P(g, x - 7, y - 10, 14, 3, '#a47a52'); P(g, x - 5, y - 9, 10, 1, '#c79a6a'); P(g, x - 2, y - 10, 4, 1, '#7a5638'); P(g, x - 8, y, 16, 1, 'rgba(0,0,0,.3)'); P(g, x - 6, y - 12, 2, 2, '#4fae4e'); }
+  function rock(g, x, y) { P(g, x - 6, y - 5, 12, 6, '#59606a'); P(g, x - 4, y - 7, 8, 3, '#6f7782'); P(g, x - 4, y - 6, 3, 1, '#9aa3ad'); P(g, x - 6, y, 12, 1, 'rgba(0,0,0,.3)'); P(g, x - 7, y - 3, 1, 3, '#3d434b'); P(g, x + 6, y - 3, 1, 3, '#3d434b'); }
+  const MW_FREE = [[10, 48, 52, 62], [100, 40, 76, 70], [50, 66, 52, 46], [190, 46, 56, 60], [20, 136, 52, 54], [160, 140, 52, 50]];   // where the big landmarks stand: no clutter there
+  function bgMushwood(g, w, h) {
+    const A = window.MUSHART; if (A && A.ready) { g.drawImage(A.bg, 0, 0); return; }   // the baked forest floor; the hand-drawn one below is only a fallback while it loads
+    const R = rnd32(8128);
+    P(g, 0, 0, w, h, '#2e6a42');
+    for (let i = 0; i < 700; i++) P(g, R() * w | 0, R() * h | 0, 1, 2, R() < 0.5 ? '#275b39' : '#3b7a4f');
+    for (let i = 0; i < 26; i++) pixCircle(g, R() * w | 0, 56 + R() * 136 | 0, 5 + R() * 9, R() < 0.5 ? 'rgba(70,150,90,.22)' : 'rgba(30,80,50,.2)');
+    // the dim canopy: giant mushrooms standing in the dark along the top
+    P(g, 0, 0, w, 50, '#11332b');
+    for (let i = 0; i < 12; i++) P(g, R() * w | 0, R() * 46 | 0, 1, 1, 'rgba(255,244,170,.5)');
+    const big = [[8, 3.2], [58, 2.6], [112, 3.4], [168, 2.8], [222, 3.3], [254, 2.4]];
+    for (const [bx, bs] of big) mushPix(g, bx, 62 + (R() * 6 | 0), bs, MKEYS[R() * 4 | 0], bx * 3 + 1);
+    P(g, 0, 0, w, 66, 'rgba(8,28,26,.5)');
+    // light shafts
+    for (let i = 0; i < 6; i++) { const lx = 20 + i * 42 + (R() * 12 | 0); for (let y = 30; y < 110; y += 2) P(g, lx - (y - 30) / 6 | 0, y, 5 + ((y - 30) / 8 | 0), 2, 'rgba(255,244,170,.06)'); }
+    // the dirt path comes in from the plaza lane on the left and ends in a round clearing at the jump mushrooms
+    P(g, 0, 104, 120, 32, '#a58a62'); pixCircle(g, 142, 122, 44, '#a58a62'); pixCircle(g, 142, 122, 38, '#b09470');
+    for (let y = 104; y < 136; y += 5) for (let x = (y / 5 % 2) * 3; x < 112; x += 6) { P(g, x, y, 5, 4, R() < 0.5 ? '#b29a72' : '#9a8159'); P(g, x, y + 4, 5, 1, '#85704c'); }
+    P(g, 0, 103, 118, 1, '#6f5b3b'); P(g, 0, 136, 118, 1, '#6f5b3b');
+    for (let i = 0; i < 40; i++) { const a = R() * Math.PI * 2, d = R() * 34; P(g, 142 + Math.cos(a) * d | 0, 122 + Math.sin(a) * d * 0.95 | 0, 2, 1, R() < 0.5 ? '#c3a97f' : '#8f7752'); }
+    // floor clutter (not on the paths or around the landmarks)
+    const free = (x, y) => !(y > 98 && y < 142 && x < 190) && !MW_FREE.some(([a, b, c, d]) => x > a && x < a + c && y > b && y < b + d) && !(Math.hypot(x - 142, y - 122) < 48);
+    for (let i = 0; i < 90; i++) { const x = R() * w | 0, y = 70 + R() * 120 | 0; if (free(x, y)) fern(g, x, y, R); }
+    for (let i = 0; i < 70; i++) { const x = R() * w | 0, y = 68 + R() * 122 | 0; if (free(x, y)) { P(g, x, y - 3, 1, 3, '#3f9a46'); P(g, x - 1, y - 5, 3, 2, pick2(R, ['#ff9ec1', '#ffe08a', '#b7a6ff', '#fff'])); } }
+    const spots = [];
+    for (let i = 0; i < 120 && spots.length < 34; i++) { const x = 6 + R() * (w - 12) | 0, y = 74 + R() * 112 | 0; if (free(x, y) && spots.every(q => Math.hypot(q[0] - x, q[1] - y) > 15)) spots.push([x, y]); }
+    spots.sort((a, b) => a[1] - b[1]);
+    for (const [x, y] of spots) { const r = R(); if (r < 0.16) glowMush(g, x, y, 1.4); else if (r < 0.24) stump(g, x, y); else if (r < 0.32) rock(g, x, y); else mushPix(g, x, y, 0.5 + R() * 0.7, MKEYS[R() * 4 | 0], x * 13 + y); }
+    for (let i = 0; i < 70; i++) P(g, R() * w | 0, 50 + R() * 140 | 0, 1, 1, pick2(R, ['#fff6a8', '#cfe9c2', '#ffe08a']));
+  }
+  const lm = (g, k) => { const A = window.MUSHART; if (!(A && A.ready)) return false; const L = A.land[k]; g.drawImage(L.img, L.x, L.y); return true; };
   const mushItems = [
-    { id: 'mu-start', label: '점프 버섯', fixed: true, box: [108, 50, 60, 54], sortY: 100, obs: [[122, 82, 32, 14]], draw: g => {
-      // a pair of big spotted mushrooms to jump from, with a little flag
-      mushPix(g, 150, 98, 2.0, '#d9453f', '#fff1e0'); mushPix(g, 120, 100, 1.5, '#e8c13a', '#fff6c2');
-      P(g, 132, 60, 1, 22, '#4a3022'); for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) P(g, 133 + a * 3, 60 + b * 3, 3, 3, (a + b) % 2 ? '#111' : '#fff');
+    { id: 'mu-start', label: '점프 버섯', fixed: true, box: [105, 44, 85, 59], sortY: 103, obs: [[118, 90, 56, 14]], draw: g => {
+      if (lm(g, 'start')) return;
+      mushPix(g, 160, 100, 2.5, 'red', 91); mushPix(g, 126, 103, 1.8, 'orange', 92);
+      P(g, 138, 56, 1, 26, '#4a3022'); for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) P(g, 139 + a * 3, 56 + b * 3, 3, 3, (a + b) % 2 ? '#111' : '#fff');
     } },
-    { id: 'mu-board', label: '기록판', fixed: true, box: [58, 70, 38, 40], sortY: 108, obs: [[64, 100, 26, 6]], draw: g => {
-      P(g, 66, 90, 3, 18, '#6b4a32'); P(g, 85, 90, 3, 18, '#6b4a32');
-      P(g, 58, 70, 38, 24, '#4a3022'); P(g, 60, 72, 34, 20, '#8a5a3b'); P(g, 60, 72, 34, 2, '#a8734f');
-      P(g, 63, 76, 6, 3, '#ffd43b'); P(g, 71, 76, 18, 2, '#f1f3f5'); P(g, 63, 81, 6, 3, '#ced4da'); P(g, 71, 81, 14, 2, '#f1f3f5'); P(g, 63, 86, 6, 3, '#e8a35a'); P(g, 71, 86, 16, 2, '#f1f3f5');
-      mushPix(g, 92, 72, 0.7, '#d9453f', '#fff1e0');
+    { id: 'mu-board', label: '기록판', fixed: true, box: [58, 61, 44, 51], sortY: 112, obs: [[62, 104, 30, 6]], draw: g => {
+      if (lm(g, 'board')) return;
+      P(g, 66, 90, 3, 18, '#6b4a32'); P(g, 85, 90, 3, 18, '#6b4a32'); P(g, 58, 70, 38, 24, '#4a3022'); P(g, 60, 72, 34, 20, '#8a5a3b');
     } },
-    { id: 'mu-big1', label: '커다란 버섯', fixed: true, box: [14, 52, 44, 50], sortY: 98, obs: [[28, 88, 16, 8]], draw: g => mushPix(g, 36, 96, 2.2, '#b45cd6', '#f0d4ff') },
-    { id: 'mu-big2', label: '커다란 버섯', fixed: true, box: [196, 50, 46, 52], sortY: 99, obs: [[210, 90, 16, 8]], draw: g => mushPix(g, 220, 98, 2.3, '#3fa7d6', '#d7f1ff') },
-    { id: 'mu-big3', label: '커다란 버섯', fixed: true, box: [30, 140, 40, 46], sortY: 184, obs: [[42, 176, 16, 8]], draw: g => mushPix(g, 50, 183, 2.0, '#e0609a', '#ffd9ea') },
-    { id: 'mu-big4', label: '커다란 버섯', fixed: true, box: [170, 144, 40, 44], sortY: 186, obs: [[182, 178, 16, 8]], draw: g => mushPix(g, 190, 185, 1.9, '#e8943a', '#ffe7b3') }
+    { id: 'mu-big1', label: '커다란 버섯', fixed: true, box: [2, 53, 62, 46], sortY: 99, obs: [[18, 89, 28, 8]], draw: g => { if (!lm(g, 'purple')) mushPix(g, 28, 98, 2.6, 'purple', 94); } },
+    { id: 'mu-big2', label: '커다란 버섯', fixed: true, box: [192, 47, 60, 50], sortY: 97, obs: [[206, 86, 32, 8]], draw: g => { if (!lm(g, 'pink')) mushPix(g, 222, 96, 2.8, 'pink', 95); } },
+    { id: 'mu-big3', label: '커다란 버섯', fixed: true, box: [18, 142, 56, 43], sortY: 185, obs: [[32, 176, 28, 8]], draw: g => { if (!lm(g, 'orange')) mushPix(g, 46, 184, 2.4, 'orange', 96); } },
+    { id: 'mu-big4', label: '커다란 버섯', fixed: true, box: [160, 143, 52, 42], sortY: 185, obs: [[172, 176, 28, 8]], draw: g => { if (!lm(g, 'red')) mushPix(g, 186, 184, 2.3, 'red', 97); } }
   ];
 
   // ---- 검은 숲길 1 (밝게 시작해 점점 썩어 가요) ----
@@ -1360,15 +1416,15 @@
     f1r3: { name: '1층 ROOM 3 · 낙서 골목', w: 192, h: 176, bounds: [10, 48, 182, 162], drawBg: bgGraffiti, items: graffitiItems, seats: graffitiSeats, spawns: { door: [96, 156, 'up'] },
       spots: [exitSpot, { id: 'drawgame', item: 'dr-easel', x: 96, y: 92, r: 16, ax: 96, ay: 40, label: '그림 퀴즈 하기' }] },
     plaza: { name: '광장', w: PLAZA_W, h: PLAZA_H, bounds: [8, 38, 248, 194], drawBg: bgPlaza, items: plazaItems, seats: [], outdoor: true,
-      spawns: { hall1: [128, 190, 'up'], forest: [128, 44, 'down'], raceway: [232, 120, 'left'], harbor: [24, 120, 'right'], mushW: [34, 54, 'down'], mushE: [222, 54, 'down'] },
+      spawns: { hall1: [128, 190, 'up'], forest: [128, 44, 'down'], raceway: [232, 120, 'left'], harbor: [24, 120, 'right'], mushW: [34, 54, 'down'] },
       spots: [
         { id: 'toBuilding', item: null, x: 128, y: 194, r: 15, ax: 128, ay: 182, hit: [106, 199, 44, 41], label: '건물로 들어가기', go: ['hall1', 'outside'] },
         { id: 'toForest', item: null, x: 128, y: 42, r: 15, ax: 128, ay: 12, hit: [112, 0, 32, 46], label: '검은 숲길로 들어가기', go: ['forest1', 'plaza'] },
         { id: 'toRaceway', item: null, x: 244, y: 120, r: 15, ax: 243, ay: 80, hit: [232, 98, 24, 32], label: '레이싱 서킷으로 가기' },
         { id: 'toHarbor', item: null, x: 12, y: 120, r: 15, ax: 13, ay: 80, hit: [0, 98, 24, 32], label: '항구로 가기', go: ['harbor', 'plaza'] }
-      ].concat(PLAZA_LOCKS.map(([id, x, y, nm]) => ({ id, item: null, x: clamp(x, 18, 238), y: Math.max(y + 12, 44), r: 15, ax: x, ay: y - 26, hit: [x - 12, y - 22, 24, 30], label: `${nm} · 버섯 숲으로 가기`, go: ['mushwood', id === 'lockNW' ? 'plazaW' : 'plazaE'] }))),
+      ].concat(PLAZA_LOCKS.map(([id, x, y, nm, open]) => Object.assign({ id, item: null, x: clamp(x, 18, 238), y: Math.max(y + 12, 44), r: 15, ax: x, ay: y - 26, hit: [x - 12, y - 22, 24, 30] }, open ? { label: `${nm} · 버섯 숲으로 가기`, go: ['mushwood', 'plazaW'] } : { label: `${nm} (닫혀 있음)`, locked: true }))),
       labels: [{ x: 128, y: 2, t: '검은 숲길', align: 'center', count: 'forest1' }, { x: 226, y: 136, t: '🏎️ 레이싱 서킷', align: 'center', count: 'raceway' }, { x: 22, y: 136, t: '⚓ 항구', align: 'center', count: 'harbor' }]
-        .concat(PLAZA_LOCKS.map(([id, x, y, nm]) => ({ x: clamp(x, 30, 226), y: y + 8, t: '🍄 버섯 숲', align: 'center', count: 'mushwood' }))) },
+        .concat(PLAZA_LOCKS.map(([id, x, y, nm, open]) => open ? { x: clamp(x, 30, 226), y: y + 8, t: '🍄 버섯 숲', align: 'center', count: 'mushwood' } : { x: clamp(x, 30, 226), y: y + 8, t: '🔒 ' + nm, align: 'center' })) },
     forest1: { name: '검은 숲길 · 입구', w: 192, h: FOREST1_H, bounds: [6, 8, 186, 474], drawBg: FOREST1.draw, items: forestItems('f1', FOREST1), seats: [], outdoor: true, fx: forestFx1,
       spawns: { plaza: [(96 + Math.round(Math.sin(466 / 62) * 20)), 466, 'up'], forest2: [(96 + Math.round(Math.sin(16 / 62) * 20)), 16, 'down'] },
       spots: [
@@ -1417,14 +1473,13 @@
       ],
       labels: [{ x: 4, y: 140, t: '광장', align: 'left', count: 'plaza' }] },
     mushwood: { name: '버섯 숲', w: MW_W, h: MW_H, bounds: [8, 84, 248, 182], drawBg: bgMushwood, items: mushItems, seats: [], outdoor: true,
-      spawns: { plazaW: [22, 120, 'right'], plazaE: [234, 120, 'left'] },
+      spawns: { plazaW: [22, 120, 'right'] },
       spots: [
-        { id: 'toPlazaW', item: null, x: 10, y: 120, r: 14, ax: 12, ay: 98, hit: [0, 104, 14, 32], label: '광장으로 돌아가기 (서쪽 언덕길)', go: ['plaza', 'mushW'] },
-        { id: 'toPlazaE', item: null, x: 246, y: 120, r: 14, ax: 244, ay: 98, hit: [242, 104, 14, 32], label: '광장으로 돌아가기 (동쪽 언덕길)', go: ['plaza', 'mushE'] },
+        { id: 'toPlazaW', item: null, x: 10, y: 120, r: 14, ax: 12, ay: 98, hit: [0, 104, 14, 32], label: '광장으로 돌아가기', go: ['plaza', 'mushW'] },
         { id: 'mush', item: 'mu-start', x: 138, y: 112, r: 18, ax: 138, ay: 56, label: '버섯 점프 하기' },
         { id: 'mushBoard', item: 'mu-board', x: 76, y: 114, r: 14, ax: 76, ay: 74, label: '버섯 점프 기록판 보기' }
       ],
-      labels: [{ x: 4, y: 140, t: '광장', align: 'left', count: 'plaza' }, { x: 252, y: 140, t: '광장', align: 'right', count: 'plaza' }] },
+      labels: [{ x: 4, y: 140, t: '광장', align: 'left', count: 'plaza' }] },
     roof: { name: '3층 · 옥상', w: 192, h: 200, bounds: [8, 52, 184, 186], drawBg: bgRoof, items: roofItems, seats: roofSeats, weather: true, spawns: { elevator: [96, 178, 'up'] },
       spots: [ELEV_SPOT(192, 200), { id: 'weather', item: 'rf-sign', x: 163, y: 134, r: 14, ax: 163, ay: 88, label: '오늘 베이징 날씨 보기' }] },
     soccer: { name: '축구장', w: FIELD.w, h: FIELD.h, bounds: [8, 20, 312, 196], drawBg: bgSoccer, items: [], seats: [], soccer: true, spawns: { w: [110, 108, 'right'], b: [210, 108, 'left'] },
@@ -1543,6 +1598,7 @@
     scene.drawBg(g, W, H);
     for (const c of chairs) drawSeatBase(g, c);
   }
+  if (window.MUSHART) window.MUSHART.whenReady(() => { if (sceneId === 'mushwood') loadSceneArt(); });   // the baked forest arrives a moment after the page: redraw it once
 
   // ================= entities =================
   const mkEnt = (name, look, x, y, sc) => ({ name, look, x, y, scene: sc || 'sanctuary', dir: 'right', moving: false, animT: 0, seat: null, action: null, actionUntil: 0, actionT0: 0,
@@ -3815,7 +3871,7 @@
       camInit = false; resize();
       $('sceneTag').textContent = scene.name; gmLabel(); fbLabel(); chatLock(); plazaBtnSync();
       logEl.innerHTML = '';
-      log('', id === 'hall' || id === 'hall1' ? `${scene.name}로 나왔어요. 방에 들어가면 그 방 사람들끼리만 대화해요.` : id === 'roof' ? '옥상에 올라왔어요! 하늘은 지금 베이징 날씨를 따라가요. 날씨판을 눌러 보세요.' : id === 'f1r1' ? '락커룸이에요. 축구장 문이나 벤치를 누르면 축구 파티를 만들거나 참가할 수 있어요.' : id === 'soccer' ? '축구장에 들어왔어요!' : id === 'f1r2' ? '카탄 섬에 도착했어요! 가운데 테이블을 누르면 카탄을 할 수 있어요. (2~6명)' : id === 'f1r3' ? '낙서 골목이에요! 가운데 그림판을 누르면 그림 퀴즈를 할 수 있어요. (2~6명)' : id === 'plaza' ? '건물 밖 광장이에요. 북쪽은 검은 숲길, 동쪽은 레이싱 서킷, 서쪽은 항구예요. 위쪽 두 언덕길은 버섯 숲으로 이어져요!' : id === 'harbor' ? '항구에 왔어요. 바닷바람이 불어요. 부두의 작은 배를 누르면 멀리 보이는 외딴 섬에 갈 수 있어요.' : id === 'isle' ? '외딴 섬에 내렸어요. 빽빽한 정글 사이로 오솔길이 이어져요… 길 끝에 오래된 돌 유적이 보여요.' : id === 'mushwood' ? '울창한 버섯 숲이에요! 가운데 커다란 버섯을 누르면 버섯 점프를 할 수 있어요. 혼자면 기록 도전, 2~6명이면 대결이에요.' : id === 'raceway' ? '레이싱 서킷에 왔어요! 가운데 카트를 누르면 혼자 기록에 도전하거나 최대 6명이 함께 달릴 수 있어요. 컴퓨터는 폰을 컨트롤러로 쓸 수도 있어요.' : id === 'forest1' ? '검은 숲길에 들어섰어요… 비가 내리기 시작했어요. 여기부터는 혼자 걷는 길이에요. 함께 온 사람들은 저택에서 다시 만나요.' : id === 'forest2' ? '안개가 짙어졌어요. 무언가 지켜보는 느낌이에요…' : id === 'darkwood' ? '길이 없는 숲이에요. 빗속, 덤불 사이에서 빨간 눈들이 깜빡여요… 오른쪽 끝에 무언가 있는 것 같아요.' : id === 'mansion' ? '숲 끝에 낡은 저택이 서 있어요. 먼저 도착한 사람들이 여기 있어요. 정문을 눌러 들어갈 수 있어요.' : `${scene.name}에 들어왔어요. 여기 대화는 이 방 사람들에게만 보여요.`, 'sys');
+      log('', id === 'hall' || id === 'hall1' ? `${scene.name}로 나왔어요. 방에 들어가면 그 방 사람들끼리만 대화해요.` : id === 'roof' ? '옥상에 올라왔어요! 하늘은 지금 베이징 날씨를 따라가요. 날씨판을 눌러 보세요.' : id === 'f1r1' ? '락커룸이에요. 축구장 문이나 벤치를 누르면 축구 파티를 만들거나 참가할 수 있어요.' : id === 'soccer' ? '축구장에 들어왔어요!' : id === 'f1r2' ? '카탄 섬에 도착했어요! 가운데 테이블을 누르면 카탄을 할 수 있어요. (2~6명)' : id === 'f1r3' ? '낙서 골목이에요! 가운데 그림판을 누르면 그림 퀴즈를 할 수 있어요. (2~6명)' : id === 'plaza' ? '건물 밖 광장이에요. 북쪽은 검은 숲길, 동쪽은 레이싱 서킷, 서쪽은 항구예요. 왼쪽 위 언덕길은 버섯 숲으로 이어져요!' : id === 'harbor' ? '항구에 왔어요. 바닷바람이 불어요. 부두의 작은 배를 누르면 멀리 보이는 외딴 섬에 갈 수 있어요.' : id === 'isle' ? '외딴 섬에 내렸어요. 빽빽한 정글 사이로 오솔길이 이어져요… 길 끝에 오래된 돌 유적이 보여요.' : id === 'mushwood' ? '울창한 버섯 숲이에요! 가운데 커다란 버섯을 누르면 버섯 점프를 할 수 있어요. 혼자면 기록 도전, 2~6명이면 대결이에요.' : id === 'raceway' ? '레이싱 서킷에 왔어요! 가운데 카트를 누르면 혼자 기록에 도전하거나 최대 6명이 함께 달릴 수 있어요. 컴퓨터는 폰을 컨트롤러로 쓸 수도 있어요.' : id === 'forest1' ? '검은 숲길에 들어섰어요… 비가 내리기 시작했어요. 여기부터는 혼자 걷는 길이에요. 함께 온 사람들은 저택에서 다시 만나요.' : id === 'forest2' ? '안개가 짙어졌어요. 무언가 지켜보는 느낌이에요…' : id === 'darkwood' ? '길이 없는 숲이에요. 빗속, 덤불 사이에서 빨간 눈들이 깜빡여요… 오른쪽 끝에 무언가 있는 것 같아요.' : id === 'mansion' ? '숲 끝에 낡은 저택이 서 있어요. 먼저 도착한 사람들이 여기 있어요. 정문을 눌러 들어갈 수 있어요.' : `${scene.name}에 들어왔어요. 여기 대화는 이 방 사람들에게만 보여요.`, 'sys');
       if (LIVE) { lobbyTrack(); joinSceneChannel(); loadHistory(); }
       if (id === 'roof') loadWeather();
       if (id === 'soccer') onSoccerEnter();
