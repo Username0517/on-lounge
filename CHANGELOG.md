@@ -1,5 +1,14 @@
 # Changelog
 
+## 빛의 조각 fix: stuck at the tall plinth, ledge grab, shard pickup
+
+Files: `pixel.html` (no SQL).
+
+- The tall brick plinth (51 px) could not be climbed from the right, so the third shard on the catwalk was out of reach. New: **ledge grab**: in the air, keep pushing toward a wall and a hand comes out of the cloak and pulls you up any edge up to 14 px above your head (0.3 s). A crate step was added right of the plinth and the catwalk moved closer. Tip added to the opening text.
+- Shards were only picked up by the small physics box (16 px), not the drawn traveller (28 px): standing under a shard did nothing. Now the whole figure picks it up.
+- The traveller's arms stay under the cloak (option `arms: false` added to the biped in the game's engine copy); a hand comes out only when grabbing an edge or swinging the lantern.
+- Checked with a test player that walks the route a person would (`?bot=1`): all 3 shards, door opens, no hearts lost.
+
 ## New: 빛의 조각 — harbor, remote island, portal ruin, pixel story game (chapter 1)
 
 Files: `app.js`, `index.html`, `pixel.js` (new), `pixel.html` (new, the whole game in one file, ~2.6 MB), `STORY.md` (new) (no SQL).
