@@ -1,5 +1,15 @@
 # Changelog
 
+## New: 🍄 버섯 점프 (mushroom forest game) at the plaza's two upper lanes
+
+Files: `mush.js` (new), `app.js`, `index.html`; this zip also carries chapter 3 (`pixel.html`, `pixel.js`, `STORY.md`) and the key change from the previous zip, so one upload brings everything up to date. **No SQL.**
+
+- The two locked gates in the plaza's upper corners (서쪽/동쪽 언덕길) are now open and lead into a new scene, **버섯 숲** (both lanes lead to the same forest; you come back out of the gate you came in by). In the forest: the big mushroom in the middle opens the game, the signboard shows the record board.
+- Game (`mush.js`, plugs into the table system like the kart race): hold Space (phone: the big button) and let go to jump; longer hold = farther. The first 3 jumps show a dotted line and a landing ring; after that no marker. Falling = out, no revival. The camera follows the leader; anyone who drops off its edge is out (the left edge glows red as a warning). Landing on a standing player's head flattens them for 2 s. First onto the golden goal mushroom wins the round (1 point); the last one standing also wins; if the last two fall together the round is void and replayed. 10-15 jumps per round, the road bends partway. Host picks 3/5/7 points to win (default 7). 1-6 players; a single player gets the endless record run with shrinking mushrooms.
+- Records: the endless run's best (number of mushrooms reached) goes to the existing shared `scores` table under game `mushjump` (the same `submit_score` / `top_scores` the wilderness game uses), so nothing new to run in Supabase.
+- Rules as built: "at the same time" = the host sees the last two fall within about 0.35 s of each other. The goal wins even if others are still alive.
+- Network: one small message per jump (everyone works out the same landing from it); the host sends a snapshot after anything that matters (landing, stomp, fall, round end) and every 2.5 s. Tested in node (300 seeds: every gap reachable, no unintended landings; stomp, camera, goal, last-survivor, void, match score, a leaver, host hand-over) and in a two-window host/client stub (the client joined from a snapshot, jumped, saw the goal and the end screen, no errors). **Not yet tried live with several real devices.**
+
 ## New: 빛의 조각 chapter 3 — 비 오는 밤 네온 골목 (puzzle alley) + new keys
 
 Files: `pixel.html` (rebuilt, ~2.7 MB), `app.js`, `pixel.js`, `STORY.md`, `CHANGELOG.md` (no SQL).

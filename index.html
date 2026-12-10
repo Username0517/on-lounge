@@ -756,6 +756,40 @@ details.paste textarea { margin-block: 6px; }
 .join-look textarea { flex: 1; min-width: 0; min-height: 78px; }
 
 
+/* 버섯 점프 (mush.js) */
+.mu-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; height: 100%; }
+.mu-stage { position: relative; flex: 1; min-height: 180px; background: #07140f; border-radius: 8px; overflow: hidden; }
+.mu-cv, .mu-hud { position: absolute; inset: 0; margin: auto; }
+.mu-cv { image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+.mu-hud { --k: 1; pointer-events: none; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.6); font-family: var(--font-title); }
+.mu-top { position: absolute; left: 6px; right: 6px; top: 6px; display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.mu-round { font-size: calc(var(--k) * 12px); background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 8px; }
+.mu-score { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.mu-sc { display: inline-flex; gap: 4px; align-items: center; font-size: calc(var(--k) * 10px); background: rgba(0,0,0,.5); border: 2px solid #fff; border-radius: 8px; padding: 1px 6px; }
+.mu-sc.me { background: rgba(255,204,77,.35); }
+.mu-sc i { font-style: normal; opacity: .9; } .mu-sc u { text-decoration: none; color: #ffd43b; }
+.mu-msg { position: absolute; left: 0; right: 0; top: 28%; text-align: center; font-size: calc(var(--k) * 16px); letter-spacing: .02em; }
+.mu-msg:empty { display: none; }
+.mu-msg.count { font-size: calc(var(--k) * 44px); color: #ffd43b; }
+.mu-msg.go { color: #69db7c; font-size: calc(var(--k) * 26px); }
+.mu-msg.hit { color: #ffa8a8; }
+.mu-msg.out { color: #ced4da; }
+.mu-sub { position: absolute; left: 0; right: 0; top: calc(28% + var(--k) * 52px); text-align: center; font-size: calc(var(--k) * 10px); opacity: .95; }
+.mu-sub:empty { display: none; }
+.mu-tip { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: calc(var(--k) * 10px); background: rgba(0,0,0,.4); width: max-content; max-width: 92%; margin: 0 auto; padding: 2px 10px; border-radius: 8px; }
+.mu-br { position: absolute; right: 6px; bottom: 6px; pointer-events: auto; }
+.mu-snd { background: rgba(0,0,0,.45); border: 0; color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 14px; cursor: pointer; }
+.mu-end { position: absolute; inset: 0; margin: auto; width: min(92%, 360px); height: max-content; max-height: 92%; overflow: auto; background: rgba(255,248,234,.96); color: var(--text); border: 3px solid var(--ink); border-radius: 12px; padding: 12px; text-shadow: none; pointer-events: auto; font-family: var(--font-body); }
+.mu-end h3 { margin: 0 0 8px; text-align: center; font-family: var(--font-title); }
+.mu-end[hidden] { display: none; }
+.mu-row { display: flex; gap: 8px; align-items: center; padding: 3px 6px; border-radius: 6px; font-size: 14px; }
+.mu-row b { flex: 1; } .mu-row u { text-decoration: none; font-weight: 700; } .mu-row.me { background: #ffe9a8; }
+.mu-btns { margin-top: 8px; justify-content: center; }
+.mu-board { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }
+.mu-jump { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; width: min(78%, 300px); height: 64px; font-size: 20px; font-weight: 800; font-family: var(--font-title); color: #251c2c; background: var(--gold); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.mu-jump.on { transform: translateX(-50%) translateY(4px); box-shadow: 0 1px 0 var(--ink); background: #ffe08a; }
+.mu-wrap.mu-touch { padding-bottom: 76px; } .mu-wrap.mu-touch .mu-stage { min-height: 120px; }
+.mu-lobby { display: flex; flex-direction: column; gap: 6px; }
 /* 카트 레이싱 (race.js) */
 .rc-guide { text-align: left; line-height: 1.6; }
 .rc-guide p { margin: 0 0 10px; }
@@ -1093,6 +1127,7 @@ details.paste textarea { margin-block: 6px; }
 <script src="games.js"></script>
 <script src="hunt.js"></script>
 <script src="race.js"></script>
+<script src="mush.js"></script>
 <script src="pixel.js"></script>
 <script>
   // 홈 화면 앱 등록. 실패해도 사이트는 평소처럼 동작해요.
