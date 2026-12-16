@@ -26,12 +26,27 @@
   }
 
   // ---- a boat ride: the screen goes blue-dark, waves pass, then the next scene ----
+  let sailing = false;
   function sail(text, then) {
-    css();
+    if (sailing) return;
+    sailing = true; css();
     const v = document.createElement('div'); v.className = 'onlpx-veil'; v.textContent = text;
     document.body.appendChild(v);
     requestAnimationFrame(() => v.classList.add('on'));
-    setTimeout(() => { try { then && then(); } catch (e) {} setTimeout(() => { v.classList.remove('on'); setTimeout(() => v.remove(), 800); }, 500); }, 1900);
+    let gone = false;
+    const clear = () => { if (gone) return; gone = true; sailing = false; try { v.classList.remove('on'); } catch (e) {} setTimeout(() => { try { v.remove(); } catch (e) {} }, 800); };
+    setTimeout(() => { try { then && then(); } catch (e) { console.error(e); } setTimeout(clear, 500); }, 1900);
+    setTimeout(clear, 5000);
+  }
+
+  // can this phone/browser run the pixel game? (WebGL2 + import maps). Returns '' when fine, else a Korean reason.
+  function unsupported() {
+    try {
+      const c = document.createElement('canvas');
+      if (!(c.getContext('webgl2'))) return '이 기기(또는 앱 안의 브라우저)에서는 3D 화면(WebGL2)을 쓸 수 없어요.';
+      if (window.HTMLScriptElement && HTMLScriptElement.supports && !HTMLScriptElement.supports('importmap')) return '브라우저가 오래돼서 게임을 열 수 없어요.';
+    } catch (e) { return '이 기기에서는 게임을 열 수 없어요.'; }
+    return '';
   }
 
   // ---- the portal wakes and pulls you in (drawn at 192×108, scaled up crisp) ----
@@ -86,6 +101,8 @@
   /** Open the other world. opts.ch: 2 or 3 starts at that chapter. opts.onClose(cleared) runs when the player comes back. */
   function open(opts) {
     if (layer) return;
+    const why = unsupported();
+    if (why) { alert(why + '\n\n크롬이나 사파리 같은 기본 브라우저로 on-lounge.vercel.app 을 열어서 다시 눌러 주세요. (카카오톡 안에서 열었다면 "다른 브라우저로 열기")'); return; }
     css(); onDone = opts && opts.onClose;
     layer = document.createElement('div'); layer.className = 'onlpx';
     const msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = '유적의 문양이 하나씩 빛나기 시작해요…';
@@ -97,6 +114,11 @@
     frame = document.createElement('iframe'); frame.title = '빛의 조각'; frame.allow = 'autoplay; fullscreen';
     frame.src = GAME_URL + '?' + (opts && opts.ch > 1 ? 'ch=' + opts.ch + '&' : '') + 'from=lounge';
     layer.appendChild(frame);
+    const xb = document.createElement('button'); xb.textContent = '✕ 나가기'; xb.className = 'xb';
+    xb.style.cssText = 'position:absolute;top:8px;right:8px;z-index:3;padding:8px 12px;border:2px solid #ffe9bd;background:rgba(0,0,0,.6);color:#ffe9bd;font-weight:800;font-size:13px;border-radius:8px;opacity:0;transition:opacity .5s;cursor:pointer';
+    xb.onclick = () => close(false); layer.appendChild(xb);
+    setTimeout(() => { xb.style.opacity = '1'; }, 4000);
+    frame.addEventListener('error', () => { xb.style.opacity = '1'; });
     const fx = suck(() => {
       msg.classList.remove('on');
       frame.classList.add('on');

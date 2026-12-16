@@ -596,11 +596,12 @@
       L.cam.last = lead;
       const lp = L.pl[lead];
       if (lp) {
-        const pp = playerPos(lead, lp, t), [sx, sy0] = proj(pp.x, pp.y), sy = sy0 - pp.h * 0.6, tx = LEAD_X - sx, ty = LEAD_Y - sy;
-        if (!L.cam.ok) { L.cam.x = tx; L.cam.y = ty; L.cam.ok = true; } else { const k = 1 - Math.exp(-dt * 4.5); L.cam.x += (tx - L.cam.x) * k; L.cam.y += (ty - L.cam.y) * k; }
+        const pp = playerPos(lead, lp, t), [sx, sy0] = proj(pp.x, pp.y), sy = sy0 - pp.h * 0.15, tx = LEAD_X - sx, ty = LEAD_Y - sy;
+        if (!L.cam.ok) { L.cam.x = tx; L.cam.y = ty; L.cam.ok = true; } else { const k = 1 - Math.exp(-dt * 3.6), ky = 1 - Math.exp(-dt * 2.6); L.cam.x += (tx - L.cam.x) * k; L.cam.y += (ty - L.cam.y) * ky; }
       }
       let ox = L.cam.x, oy = L.cam.y;
-      if (L.shake > 0) { ox += (Math.random() - 0.5) * L.shake * 4; oy += (Math.random() - 0.5) * L.shake * 4; L.shake = Math.max(0, L.shake - dt * 3); }
+      if (L.shake > 0) { ox += (Math.random() - 0.5) * L.shake * 3; oy += (Math.random() - 0.5) * L.shake * 3; L.shake = Math.max(0, L.shake - dt * 3); }
+      ox = Math.round(ox); oy = Math.round(oy);
       // time passes on this screen: flights land, flat players get up
       for (const id of G.players) {
         const p = L.pl[id]; if (!p) continue;
@@ -627,7 +628,8 @@
       }
       drawAim(g, ox, oy, t); drawFx(g, ox, oy, dt); drawDanger(g, ox, oy, lead, ts);
       // vignette
-      const vg = g.createRadialGradient(VW / 2, VH / 2, VH * 0.45, VW / 2, VH / 2, VW * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,8,.5)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
+      if (!L.vig) { const c = document.createElement('canvas'); c.width = VW; c.height = VH; const x = c.getContext('2d'); const vg = x.createRadialGradient(VW / 2, VH / 2, VH * 0.45, VW / 2, VH / 2, VW * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,8,.5)'); x.fillStyle = vg; x.fillRect(0, 0, VW, VH); L.vig = c; }
+      g.drawImage(L.vig, 0, 0);
       hudFrame(t);
     }
 

@@ -3859,7 +3859,9 @@
     if (window.ONL_TALES && ONL_TALES.isOpen()) ONL_TALES.close();
     player.tie = 0;
     const fade = $('fade'); fade.classList.add('on');
-    setTimeout(() => {
+    const finishSwitch = () => { try { fade.classList.remove('on'); } catch (e) {} switching = false; };
+    const failSafe = setTimeout(finishSwitch, 4000);
+    setTimeout(() => { try {
       standUp(player);
       player.path = []; player.goal = null; player.onArrive = null; player.playing = null; player.action = player.dnd ? 'pray' : null;
       if (editMode) stopEdit();
@@ -3877,7 +3879,9 @@
       if (id === 'soccer') onSoccerEnter();
       if (id === 'f1r1') { party = null; setTimeout(() => { if (sceneId === 'f1r1') ptySend({ t: 'hello' }); }, 1500); }
       renderPeople();
-      requestAnimationFrame(() => { fade.classList.remove('on'); switching = false; });
+    } catch (e) { console.error('goScene', e); }
+      clearTimeout(failSafe);
+      requestAnimationFrame(finishSwitch); setTimeout(finishSwitch, 600);
     }, 280);
   }
 

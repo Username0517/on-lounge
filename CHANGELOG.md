@@ -4,6 +4,14 @@
 - 발판은 12가지 크기 x 6가지 색(+골인 황금 버섯)이고, 코스의 발판 반지름은 이 크기(10~32, 짝수)에 맞춰 정해져요. 대결은 처음 두 칸만 넉넉하고 갈수록 작아져요. 혼자 하기는 쉽게 시작해서 점점 작아지다 최소 크기에서 멈춰요.
 - 발판이 나타날 때는 커지는 대신 땅에서 올라오며 나타나요 (그림이 깨지지 않게).
 
+## 항구 · 유적 오류 보호 + 버섯 점프 부드럽게
+- 배를 타고 장면이 바뀔 때 오류가 나도 검은 화면에 갇히지 않도록 보호했어요. 4초 안에 화면이 반드시 풀려요.
+- 배 연출 막이 두 번 눌려도 겹치지 않고, 5초 뒤에는 무조건 사라져요.
+- 유적 게임(pixel.html)을 오래된 폰/브라우저에서도 열리게 다시 만들었어요. (JSON 가져오기 문법 제거)
+- 유적을 열기 전에 기기가 3D(WebGL2)를 지원하는지 먼저 확인하고, 안 되면 안내 문구를 보여줘요.
+- 유적 게임 오른쪽 위에 "✕ 나가기" 버튼이 4초 뒤에 나타나요. 게임이 안 떠도 빠져나올 수 있어요.
+- 버섯 점프: 점프할 때 카메라가 위아래로 출렁이지 않게 하고, 화면 떨림·픽셀 번짐을 줄였어요.
+
 ## New: 🍄 버섯 점프 (mushroom forest game) at the plaza's two upper lanes
 
 Files: `mush.js` (new), `app.js`, `index.html`; this zip also carries chapter 3 (`pixel.html`, `pixel.js`, `STORY.md`) and the key change from the previous zip, so one upload brings everything up to date. **No SQL.**
@@ -612,4 +620,3 @@ Test code is NOT in the repo. It was in a temporary folder and is gone or will b
 - Do not add `user_id` or `name` back to the `messages` insert grant.
 - Do not store a plaintext invite code or prayer password anywhere in the repo, in logs, or in the database.
 - Run `setup.sql` twice on a copy before you ship a change to it.
-
