@@ -1,31 +1,33 @@
-// ON-Lounge 홈 화면 앱(PWA)용 서비스 워커.
-// 규칙: 인터넷이 되면 "항상 서버 것을 먼저" 가져옵니다. 그래야 새로 올린 파일이 바로 반영돼요.
-//       인터넷이 끊겼을 때만 마지막으로 받아둔 사본을 보여줍니다. (VPN이 끊길 때 유용)
-const CACHE = 'onl-v1';
+// 앱 화면을 휴대폰에 저장해 두어, 인터넷이 느려도 바로 열리게 함.
+// 출석·기도제목·공지 데이터는 저장하지 않고 항상 서버에서 새로 받아옴.
+// index.html 등을 고친 뒤에는 아래 VERSION 숫자를 하나 올려 주세요. (앱 화면은 인터넷이 되면 항상 최신으로 받아요)
+const VERSION = 'kk-v8';
+const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
-self.addEventListener('install', () => self.skipWaiting());
-
-self.addEventListener('activate', e => e.waitUntil(
-  caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim())
-));
-
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  // Supabase 같은 바깥 주소는 절대 건드리지 않아요. 로그인·실시간 통신은 그대로 흘러갑니다.
-  if (new URL(req.url).origin !== self.location.origin) return;
-
-  e.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res && res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
-  );
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;   // 서버(Supabase) 요청은 건드리지 않음
+  if (e.request.mode === 'navigate') {
+    // 앱 화면: 인터넷이 되면 항상 최신 버전, 4초 안에 안 오면 저장본
+    e.respondWith(caches.open(VERSION).then(async cache => {
+      const saved = await cache.match('./index.html');
+      const net = fetch(e.request, {cache: 'no-cache'}).then(res => { if (res.ok) cache.put('./index.html', res.clone()); return res; });
+      if (!saved) return net;
+      return Promise.race([net.catch(() => saved), new Promise(r => setTimeout(() => r(saved), 4000))]);
+    }));
+    return;
+  }
+  e.respondWith(caches.open(VERSION).then(async cache => {
+    const hit = await cache.match(e.request, {ignoreSearch: true});
+    const net = fetch(e.request).then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; }).catch(() => hit);
+    return hit || net;
+  }));
 });
